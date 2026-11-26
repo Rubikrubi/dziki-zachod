@@ -1,0 +1,99 @@
+{
+  "format": 1,
+  "id": "14_linia_telegraficzna",
+  "name": "Linia Telegraficzna",
+  "theme": {
+    "tile": "sand",
+    "bg": "bg_canyon",
+    "bg_file": "assets/custom/14_linia_telegraficzna/background_7baa7a5217012188.png",
+    "bg_tint": [
+      255,
+      240,
+      225
+    ]
+  },
+  "rows": [
+    "..........................................................................",
+    "..........................................................................",
+    "..........................................................................",
+    ".....................................cc.A.................................",
+    "............cc.g......ccT.....c.....---L--...c.........cc.hf..............",
+    "...........------....-----...c.c.......L....c.c.......------..............",
+    "..............c.c.................C.a..Ls................c.c..............",
+    "...................a....i....M..############.....h..a..j..................",
+    "..P.b.a...s.j....############...============...##########.....a.C..s..F...",
+    "##############...============...============...==========...##############",
+    "==============...============...============...==========...==============",
+    "==============^^^============^^^============^^^==========^^^=============="
+  ],
+  "custom_objects": [],
+  "enemy_settings": [
+    {
+      "col": 59,
+      "row": 4,
+      "speed": 0.91
+    },
+    {
+      "col": 40,
+      "row": 6,
+      "speed": 0.76
+    },
+    {
+      "col": 24,
+      "row": 7,
+      "speed": 0.7
+    },
+    {
+      "col": 10,
+      "row": 8,
+      "speed": 0.76
+    },
+    {
+      "col": 67,
+      "row": 8,
+      "speed": 0.76
+    }
+  ],
+  "editor": {
+    "custom_definitions": [],
+    "generator": "generator_poziomow.py"
+  },
+  "story": {
+    "signs": [
+      {
+        "col": 6,
+        "row": 8,
+        "title": "PILNA DEPESZA",
+        "detail": "OSTRZEŻ PRZYSTAŃ PRZED ZASADZKĄ"
+      },
+      {
+        "col": 38,
+        "row": 6,
+        "title": "STACJA TELEGRAFICZNA",
+        "detail": "NADAJNIK NA GÓRZE · WEJDŹ PO DRABINIE"
+      }
+    ],
+    "objectives": [
+      {
+        "col": 41,
+        "row": 3,
+        "title": "DEPESZA NADANA",
+        "detail": "Stacja wysłała ostrzeżenie do przystani.",
+        "kind": "telegraph"
+      }
+    ],
+    "shortcut": {
+      "kind": "bridge",
+      "col": 42,
+      "row": 4,
+      "end": {
+        "col": 53,
+        "row": 4
+      },
+      "title": "KŁADKA SERWISOWA",
+      "locked": "CZEKAMY NA POTWIERDZENIE",
+      "ready": "POTWIERDZONE · KŁADKA OTWARTA"
+    },
+    "completion": "Przystań potwierdziła odbiór ostrzeżenia. Kładka serwisowa jest otwarta."
+  }
+}

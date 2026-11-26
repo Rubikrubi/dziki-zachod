@@ -1,0 +1,57 @@
+name: Wersja przeglądarkowa (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalacja narzędzi
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install "pygbag==0.9.3"
+
+      - name: Przygotowanie plików gry
+        run: |
+          mkdir -p web/dziki-zachod
+          cp *.py web/dziki-zachod/
+          cp -r assets custom_levels sfx web/dziki-zachod/
+          cd web/dziki-zachod
+          rm -f generator_poziomow.py generator_losowy_poziomow.py
+          # Muzykę w przeglądarce gra element <audio> strony (web.py), więc nie trafia do paczki gry.
+          mkdir -p ../muzyka
+          ffmpeg -loglevel error -y -i sfx/theme.mp3 -vn -ac 2 -ar 44100 -c:a libmp3lame -b:a 128k ../muzyka/theme.mp3
+          rm -f sfx/theme.*
+
+      - name: Budowanie (pygbag)
+        run: python -m pygbag --build --title "Dziki Zachód" web/dziki-zachod
+
+      - name: Publikacja na gałęzi gh-pages
+        run: |
+          cp web/muzyka/theme.mp3 web/dziki-zachod/build/web/theme.mp3
+          cd web/dziki-zachod/build/web
+          touch .nojekyll
+          git init -q -b gh-pages
+          git config user.name "Rubikrubi"
+          git config user.email "169043105+Rubikrubi@users.noreply.github.com"
+          git add -A
+          git commit -q -m "deploy: wersja przeglądarkowa ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

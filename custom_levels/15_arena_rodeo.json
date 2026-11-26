@@ -1,0 +1,107 @@
+{
+  "format": 1,
+  "id": "15_arena_rodeo",
+  "name": "Arena Rodeo",
+  "theme": {
+    "tile": "dirt",
+    "bg": "bg_canyon",
+    "bg_file": "assets/custom/15_arena_rodeo/background_e5d0ae79e844df27.png",
+    "bg_tint": [
+      255,
+      240,
+      225
+    ]
+  },
+  "rows": [
+    "....................................................................",
+    "....................................................................",
+    "....................................................................",
+    "....................................................................",
+    ".................cc.T......c.?.g...................cc..A............",
+    "................-------...---L---....c......c.h...--------..........",
+    ".....................c.c.....L......c.c....-----........c...........",
+    ".........................a...Li..C.....................c.c..........",
+    "..P..m.cca...s....j.....############.M...a..e....j...h........B.CF..",
+    "#####################...============...################...##########",
+    "=====================...============...================...==========",
+    "=====================^^^============^^^================^^^=========="
+  ],
+  "custom_objects": [],
+  "enemy_settings": [
+    {
+      "col": 30,
+      "row": 7,
+      "speed": 0.7
+    },
+    {
+      "col": 13,
+      "row": 8,
+      "speed": 0.76
+    },
+    {
+      "col": 44,
+      "row": 8,
+      "speed": 0.69
+    },
+    {
+      "col": 62,
+      "row": 8,
+      "speed": 0.72
+    }
+  ],
+  "editor": {
+    "custom_definitions": [],
+    "generator": "generator_poziomow.py"
+  },
+  "story": {
+    "signs": [
+      {
+        "col": 6,
+        "row": 8,
+        "title": "PRÓBA RODEO",
+        "detail": "ZBIERZ DWA PROPORCE NAD ARENĄ"
+      },
+      {
+        "col": 17,
+        "row": 8,
+        "title": "SKOK NA TRYBUNY",
+        "detail": "WSKOCZ NA SPRĘŻYNĘ"
+      },
+      {
+        "col": 47,
+        "row": 8,
+        "title": "DRUGA TRYBUNA",
+        "detail": "SPRĘŻYNA PROWADZI POD PROPORZEC"
+      }
+    ],
+    "objectives": [
+      {
+        "col": 18,
+        "row": 2,
+        "title": "PROPORZEC ZDOBYTY",
+        "detail": "Masz 1 z 2 proporców. Szukaj drugiego nad areną.",
+        "kind": "pennant"
+      },
+      {
+        "col": 49,
+        "row": 2,
+        "title": "PROPORZEC ZDOBYTY",
+        "detail": "Masz 1 z 2 proporców. Szukaj drugiego nad areną.",
+        "kind": "pennant"
+      }
+    ],
+    "shortcut": {
+      "kind": "bridge",
+      "col": 58,
+      "row": 5,
+      "end": {
+        "col": 62,
+        "row": 5
+      },
+      "title": "WYJŚCIE Z TRYBUN",
+      "locked": "OTWIERANE PO ZDOBYCIU DWÓCH PROPORCÓW",
+      "ready": "OTWARTE · PRZEJDŹ NAD ARENĄ"
+    },
+    "completion": "Oba proporce zdobyte. Sędzia zalicza próbę i otwiera wyjście z trybun."
+  }
+}
