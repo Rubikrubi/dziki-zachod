@@ -13,7 +13,9 @@ import sys
 
 LOGGER = logging.getLogger(__name__)
 WEB = sys.platform == "emscripten"
-MUSIC_URL = "theme.mp3"
+# Nazwa składana z części: pygbag przy budowaniu podmienia w kodzie napisy
+# kończące się na ".mp3" na ".ogg", a strona udostępnia plik MP3.
+MUSIC_URL = "theme." + "mp3"
 
 
 def _eval(code: str):
