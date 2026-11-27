@@ -155,3 +155,13 @@ python -B -m tests.stress_all_levels
 ```
 
 Testy leżą w katalogu `tests/`. Oba polecenia korzystają z trybu SDL `dummy`. Testy kampanii sprawdzają przejście od startu do flagi z fizyką gry i wyłączoną walką. Test obciążeniowy uruchamia symulację i rendering wszystkich plansz na tymczasowym zapisie.
+
+Część kodu, dokumentacja projektu były przygotowywane z pomocą modelu AI Claude Code
+Ostateczne sprawdzenie, testy na urządzeniu oraz publikację wykonał autor repozytorium.
+
+👤 Autor
+Rubikrubi — github.com/Rubikrubi
+
+📄 Licencja
+Projekt do użytku osobistego i edukacyjnego
+
