@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import web
+
 from levels import LEVELS
 from save_data import SaveFormat, SaveLoad
 from tuning import MAX_AMMO, MAX_HEARTS, START_AMMO, UPGRADE_DEFS
@@ -22,6 +24,7 @@ sanitize_checkpoint = SAVE_FORMAT.sanitize_checkpoint
 
 
 def load_save_result() -> SaveLoad:
+    web.restore_save(SAVE_FILE)
     return SAVE_FORMAT.load_result(SAVE_FILE)
 
 
@@ -30,4 +33,7 @@ def load_save() -> dict:
 
 
 def write_save(data: dict, *, baseline: dict | None = None) -> bool:
-    return SAVE_FORMAT.write(SAVE_FILE, data, baseline=baseline)
+    saved = SAVE_FORMAT.write(SAVE_FILE, data, baseline=baseline)
+    if saved:
+        web.persist_save(SAVE_FILE)
+    return saved

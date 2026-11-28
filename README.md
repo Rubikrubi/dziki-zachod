@@ -6,7 +6,7 @@ Westernowa platformówka 2D w Pythonie i pygame-ce. Wybierz kowboja lub kowbojk�
 
 **👉 [rubikrubi.github.io/dziki-zachod](https://rubikrubi.github.io/dziki-zachod/)**
 
-Kliknij link, poczekaj na wczytanie gry i kliknij w okno, aby zacząć. Gra działa w przeglądarce na komputerze (klawiatura, mysz lub pad). Pierwsze wczytanie może potrwać kilkanaście sekund. Postęp w wersji przeglądarkowej nie jest trwale zapisywany.
+Kliknij link, poczekaj na wczytanie gry i kliknij w okno, aby zacząć. Gra działa w przeglądarce na komputerze (klawiatura, mysz lub pad). Pierwsze wczytanie może potrwać kilkanaście sekund. Postęp w wersji przeglądarkowej zostaje w pamięci przeglądarki (`localStorage`). Wyczyszczenie danych strony lub tryb prywatny usuwa zapis.
 
 Wersję przeglądarkową buduje automatycznie GitHub Actions (`.github/workflows/web.yml`, narzędzie [pygbag](https://pypi.org/project/pygbag/)) po każdej zmianie na gałęzi `main` i publikuje ją na gałęzi `gh-pages`.
 

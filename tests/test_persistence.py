@@ -186,3 +186,23 @@ def test_final_record_is_durable_before_results_screen_ends(isolated_app):
     assert saved["continue"] is None and saved["checkpoint"] is None
     assert game.level_campaign_record
 
+
+
+def test_web_save_survives_page_reload_through_local_storage(tmp_path, monkeypatch):
+    import web
+
+    storage = {}
+    monkeypatch.setattr(web, "WEB", True)
+    monkeypatch.setattr(web, "_storage_get", storage.get)
+    monkeypatch.setattr(web, "_storage_set", storage.__setitem__)
+    monkeypatch.setattr(save_io, "SAVE_FILE", tmp_path / "session1" / "save.json")
+    (tmp_path / "session1").mkdir()
+
+    assert write_save({**load_save(), "highscore": 777})
+    assert write_save({**load_save(), "highscore": 888})
+    assert set(storage) == {"save.json", "save.json.bak"}
+
+    # Przeładowanie strony: pusty system plików, localStorage zostaje.
+    (tmp_path / "session2").mkdir()
+    monkeypatch.setattr(save_io, "SAVE_FILE", tmp_path / "session2" / "save.json")
+    assert load_save()["highscore"] == 888

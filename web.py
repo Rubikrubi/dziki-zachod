@@ -7,8 +7,10 @@ obciąża główny wątek i powoduje trzaski. Pełny ekran włącza API przeglą
 
 from __future__ import annotations
 
+import json
 import logging
 import sys
+from pathlib import Path
 
 
 LOGGER = logging.getLogger(__name__)
@@ -28,6 +30,52 @@ def _eval(code: str):
     except Exception as exc:  # noqa: BLE001 - błąd JS nie może zatrzymać gry
         LOGGER.warning("Błąd JavaScript: %s", exc)
         return None
+
+
+SAVE_STORAGE_PREFIX = "dziki_zachod:"
+
+
+def _storage_get(key: str) -> str | None:
+    value = _eval(f"localStorage.getItem({json.dumps(SAVE_STORAGE_PREFIX + key)})")
+    return value if isinstance(value, str) else None
+
+
+def _storage_set(key: str, value: str) -> None:
+    _eval(f"localStorage.setItem({json.dumps(SAVE_STORAGE_PREFIX + key)},{json.dumps(value)})")
+
+
+def _save_files(path: Path) -> tuple[Path, Path]:
+    # Plik główny i jego kopia zapasowa (save_data.backup_path).
+    return path, path.with_name(path.name + ".bak")
+
+
+def restore_save(path: Path) -> None:
+    """Odtwórz zapis z localStorage do pamięciowego systemu plików przeglądarki.
+
+    W pygbag pliki znikają po przeładowaniu strony, a localStorage zostaje.
+    """
+    if not WEB:
+        return
+    for file in _save_files(path):
+        text = _storage_get(file.name)
+        if text is None:
+            continue
+        try:
+            file.write_text(text, encoding="utf-8")
+        except OSError as exc:
+            LOGGER.warning("Nie udało się odtworzyć %s: %s", file.name, exc)
+
+
+def persist_save(path: Path) -> None:
+    """Skopiuj zapis i jego kopię zapasową do localStorage przeglądarki."""
+    if not WEB:
+        return
+    for file in _save_files(path):
+        try:
+            text = file.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        _storage_set(file.name, text)
 
 
 def start_music(volume: float) -> bool:
