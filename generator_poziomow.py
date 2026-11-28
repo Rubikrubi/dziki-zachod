@@ -17,7 +17,7 @@ import pygame
 
 from level_format import (
     DEFAULT_HEIGHT, DEFAULT_WIDTH, MAX_HEIGHT, MAX_WIDTH, MIN_HEIGHT, MIN_WIDTH,
-    CUSTOM_BASES, asset_path, level_number, level_text, read_level, validate_level,
+    CUSTOM_BASES, asset_path, level_number, level_text, read_level, slugify, validate_level,
 )
 from interface import draw_panel, shorten, wrap_lines
 from save_data import save_lock, write_json
@@ -138,12 +138,6 @@ CUSTOM_CATEGORIES = [
     ]),
     ("Dekoracja", "decoration", [("Bez mechaniki", "visual")]),
 ]
-
-
-def slugify(text: str) -> str:
-    table = str.maketrans("ąćęłńóśźżĄĆĘŁŃÓŚŹŻ", "acelnoszzACELNOSZZ")
-    slug = re.sub(r"[^a-z0-9]+", "_", text.translate(table).lower()).strip("_")
-    return slug or "nowy_poziom"
 
 
 def custom_color(category: str) -> tuple[int, int, int]:

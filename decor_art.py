@@ -17,13 +17,10 @@ import random
 import pygame
 
 from config import ASSET_DIR
+from gamemath import shade as _shade
 from terrain_art import OUTLINE
 
 OUT_W = 4  # grubość konturu na płótnie 2x
-
-
-def _shade(color, f: float):
-    return tuple(max(0, min(255, int(c * f))) for c in color)
 
 
 def _finish(surf: pygame.Surface) -> pygame.Surface:

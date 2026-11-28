@@ -2,6 +2,7 @@
 
 import json
 import math
+import re
 from pathlib import Path
 
 
@@ -227,3 +228,9 @@ def read_level(path: Path, base: Path, *, default_id=None) -> dict:
         raise ValueError("Plik planszy zawiera zbyt głęboko zagnieżdżone dane.") from exc
     return validate_level(data, path, base, default_id=default_id)
 
+
+def slugify(text: str) -> str:
+    """Nazwa poziomu jako bezpieczny identyfikator (bez polskich znaków)."""
+    table = str.maketrans("ąćęłńóśźżĄĆĘŁŃÓŚŹŻ", "acelnoszzACELNOSZZ")
+    slug = re.sub(r"[^a-z0-9]+", "_", text.translate(table).lower()).strip("_")
+    return slug or "nowy_poziom"

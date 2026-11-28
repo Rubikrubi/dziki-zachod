@@ -522,17 +522,7 @@ class GameSession(GameSessionCombatMixin, GameSessionPhysicsMixin, GameSessionDr
         if self.dead:
             return
         if self.level_done:
-            # Kartę wyniku można pominąć po krótkiej chwili — ale nie od razu,
-            # żeby skok wykonany tuż przy mecie nie zamknął jej przypadkiem.
-            confirm = (
-                (event.type == pygame.KEYDOWN
-                 and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE))
-                or (event.type == pygame.JOYBUTTONDOWN and event.button == 0)
-                or (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1)
-            )
-            now = self.now()
-            if confirm and now - self.level_done_at >= RESULT_SKIP_AFTER_MS:
-                self.transition_at = min(self.transition_at, now + 200)
+            self._handle_result_screen_event(event)
             return
         if self.skills_open:
             close = (
@@ -552,9 +542,7 @@ class GameSession(GameSessionCombatMixin, GameSessionPhysicsMixin, GameSessionDr
         if event.type == pygame.JOYHATMOTION:
             self.pad_hat_x, self.pad_hat_y = event.value
             if self.app.paused and self.pad_hat_y:
-                step = -1 if self.pad_hat_y > 0 else 1
-                self.pause_selected = (self.pause_selected + step) % len(PAUSE_BUTTON_RECTS)
-                self.sounds.play("click")
+                self._move_pause_selection(-1 if self.pad_hat_y > 0 else 1)
             return
         if event.type == pygame.JOYBUTTONUP:
             if event.button == 0:
@@ -564,94 +552,119 @@ class GameSession(GameSessionCombatMixin, GameSessionPhysicsMixin, GameSessionDr
                 self.set_shoot_source(("pad", getattr(event, "instance_id", 0)), False)
             return
         if event.type == pygame.JOYBUTTONDOWN:
-            if event.button == 7:  # START
-                self.toggle_pause()
-            elif self.app.paused:
-                if event.button == 0:  # A — wybierz
-                    self.activate_pause_action(self.pause_selected)
-                elif event.button == 1:  # B — wróć do gry
-                    self.activate_pause_action(0)
-            elif event.button == 0:  # A — skok
-                self.pad_jump_held = True
-                self.jump_pressed = True
-                self.player.jump_pressed_at = pygame.time.get_ticks()
-                self.space_pressed = True
-            elif event.button == 2:  # X — strzał
-                self.set_shoot_source(("pad", getattr(event, "instance_id", 0)), True)
-            elif event.button == 1:  # B — dynamit
-                self.dynamite_pressed = True
-            elif event.button == 3:  # Y — zmiana amunicji
-                self.toggle_ammo_mode()
-            elif event.button == 4 and self.active_shop is not None:  # LB — wybór towaru
-                self.shop_selected = (self.shop_selected + 1) % len(self.shop_items(self.active_shop))
-                self.sounds.play("click")
-            elif event.button == 5 and self.active_shop is not None:  # RB — kup
-                self.shop_purchase(self.active_shop, self.shop_selected, pygame.time.get_ticks())
+            self._handle_joy_button_down(event)
             return
         if event.type == pygame.KEYDOWN:
-            if getattr(event, "repeat", False):
-                return
-            if event.key == pygame.K_u:
-                self.toggle_pause(show_skills=True)
-                return
-            if event.key in (pygame.K_ESCAPE, pygame.K_p):
-                self.toggle_pause()
-                return
-            if self.app.paused:
-                if event.key == pygame.K_r:
-                    self.activate_pause_action(2)
-                elif event.key == pygame.K_q:
-                    self.activate_pause_action(3)
-                elif event.key == pygame.K_o:
-                    self.activate_pause_action(1)
-                elif event.key in (pygame.K_UP, pygame.K_w):
-                    self.pause_selected = (self.pause_selected - 1) % len(PAUSE_BUTTON_RECTS)
-                    self.sounds.play("click")
-                elif event.key in (pygame.K_DOWN, pygame.K_s):
-                    self.pause_selected = (self.pause_selected + 1) % len(PAUSE_BUTTON_RECTS)
-                    self.sounds.play("click")
-                elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
-                    self.activate_pause_action(self.pause_selected)
-                return
-            if event.key in JUMP_KEYS:
-                self.jump_pressed = True
-                # Keep the press even if combat hitstop skips this update.
-                self.player.jump_pressed_at = pygame.time.get_ticks()
-            if event.key == pygame.K_SPACE:
-                self.space_pressed = True
-            if event.key == pygame.K_r:
-                self.toggle_ammo_mode()
-            if event.key in (pygame.K_x, pygame.K_f):
-                self.set_shoot_source(("key", event.key), True)
-            if event.key == pygame.K_c:
-                self.dynamite_pressed = True
-            shop_keys = (pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4, pygame.K_5)
-            if self.active_shop is not None and event.key in shop_keys:
-                index = shop_keys.index(event.key)
-                self.shop_selected = index
-                self.shop_purchase(self.active_shop, index, pygame.time.get_ticks())
-        elif event.type == pygame.KEYUP:
+            self._handle_keydown(event)
+            return
+        if event.type == pygame.KEYUP:
             if event.key in (pygame.K_x, pygame.K_f):
                 self.set_shoot_source(("key", event.key), False)
             elif event.key in JUMP_KEYS:
                 self.quick_jump_tap = self.jump_pressed
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if self.app.paused:
-                for index, rect in enumerate(PAUSE_BUTTON_RECTS):
-                    if rect.collidepoint(event.pos):
-                        self.pause_selected = index
-                        self.activate_pause_action(index)
-                        break
-            elif self.active_shop and SHOP_PANEL_RECT.collidepoint(getattr(event, "pos", (-1, -1))):
-                for index, rect in enumerate(SHOP_ROW_RECTS):
-                    if rect.collidepoint(event.pos):
-                        self.shop_selected = index
-                        self.shop_purchase(self.active_shop, index, pygame.time.get_ticks())
-                        break
-            else:
-                self.set_shoot_source(("mouse", 1), True)
+            self._handle_mouse_click(event)
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             self.set_shoot_source(("mouse", 1), False)
+
+    def _move_pause_selection(self, step: int):
+        self.pause_selected = (self.pause_selected + step) % len(PAUSE_BUTTON_RECTS)
+        self.sounds.play("click")
+
+    def _handle_result_screen_event(self, event):
+        # Kartę wyniku można pominąć po krótkiej chwili — ale nie od razu,
+        # żeby skok wykonany tuż przy mecie nie zamknął jej przypadkiem.
+        confirm = (
+            (event.type == pygame.KEYDOWN
+             and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE))
+            or (event.type == pygame.JOYBUTTONDOWN and event.button == 0)
+            or (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1)
+        )
+        now = self.now()
+        if confirm and now - self.level_done_at >= RESULT_SKIP_AFTER_MS:
+            self.transition_at = min(self.transition_at, now + 200)
+
+    def _handle_joy_button_down(self, event):
+        if event.button == 7:  # START
+            self.toggle_pause()
+        elif self.app.paused:
+            if event.button == 0:  # A — wybierz
+                self.activate_pause_action(self.pause_selected)
+            elif event.button == 1:  # B — wróć do gry
+                self.activate_pause_action(0)
+        elif event.button == 0:  # A — skok
+            self.pad_jump_held = True
+            self.jump_pressed = True
+            self.player.jump_pressed_at = pygame.time.get_ticks()
+            self.space_pressed = True
+        elif event.button == 2:  # X — strzał
+            self.set_shoot_source(("pad", getattr(event, "instance_id", 0)), True)
+        elif event.button == 1:  # B — dynamit
+            self.dynamite_pressed = True
+        elif event.button == 3:  # Y — zmiana amunicji
+            self.toggle_ammo_mode()
+        elif event.button == 4 and self.active_shop is not None:  # LB — wybór towaru
+            self.shop_selected = (self.shop_selected + 1) % len(self.shop_items(self.active_shop))
+            self.sounds.play("click")
+        elif event.button == 5 and self.active_shop is not None:  # RB — kup
+            self.shop_purchase(self.active_shop, self.shop_selected, pygame.time.get_ticks())
+
+    def _handle_keydown(self, event):
+        if getattr(event, "repeat", False):
+            return
+        if event.key == pygame.K_u:
+            self.toggle_pause(show_skills=True)
+            return
+        if event.key in (pygame.K_ESCAPE, pygame.K_p):
+            self.toggle_pause()
+            return
+        if self.app.paused:
+            if event.key == pygame.K_r:
+                self.activate_pause_action(2)
+            elif event.key == pygame.K_q:
+                self.activate_pause_action(3)
+            elif event.key == pygame.K_o:
+                self.activate_pause_action(1)
+            elif event.key in (pygame.K_UP, pygame.K_w):
+                self._move_pause_selection(-1)
+            elif event.key in (pygame.K_DOWN, pygame.K_s):
+                self._move_pause_selection(1)
+            elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
+                self.activate_pause_action(self.pause_selected)
+            return
+        if event.key in JUMP_KEYS:
+            self.jump_pressed = True
+            # Keep the press even if combat hitstop skips this update.
+            self.player.jump_pressed_at = pygame.time.get_ticks()
+        if event.key == pygame.K_SPACE:
+            self.space_pressed = True
+        if event.key == pygame.K_r:
+            self.toggle_ammo_mode()
+        if event.key in (pygame.K_x, pygame.K_f):
+            self.set_shoot_source(("key", event.key), True)
+        if event.key == pygame.K_c:
+            self.dynamite_pressed = True
+        shop_keys = (pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4, pygame.K_5)
+        if self.active_shop is not None and event.key in shop_keys:
+            index = shop_keys.index(event.key)
+            self.shop_selected = index
+            self.shop_purchase(self.active_shop, index, pygame.time.get_ticks())
+
+    def _handle_mouse_click(self, event):
+        if self.app.paused:
+            for index, rect in enumerate(PAUSE_BUTTON_RECTS):
+                if rect.collidepoint(event.pos):
+                    self.pause_selected = index
+                    self.activate_pause_action(index)
+                    break
+        elif self.active_shop and SHOP_PANEL_RECT.collidepoint(getattr(event, "pos", (-1, -1))):
+            for index, rect in enumerate(SHOP_ROW_RECTS):
+                if rect.collidepoint(event.pos):
+                    self.shop_selected = index
+                    self.shop_purchase(self.active_shop, index, pygame.time.get_ticks())
+                    break
+        else:
+            self.set_shoot_source(("mouse", 1), True)
 
     def add_message(self, text, x, y, ms=900, color=WHITE):
         now = self.now()
@@ -1153,6 +1166,87 @@ class GameSession(GameSessionCombatMixin, GameSessionPhysicsMixin, GameSessionDr
         return 1.0 + (BOSS_SLOWMO_SCALE - 1.0) * ease
 
     def _update(self, dt: float, now: int):
+        self._update_effects(dt, now)
+
+        # Mikrozatrzymanie po trafieniu wzmacnia informację zwrotną, ale
+        # nadal pozwala rysować animację pierścienia i cząstek.
+        if now < self.hitstop_until:
+            self.popups = [p for p in self.popups if p.until > now]
+            return
+
+        if self.dead:
+            self._update_death_fall(dt, now)
+            return
+        if self.level_done:
+            if now >= self.transition_at:
+                self._advance_after_level()
+            return
+
+        for mp in self.world.moving:
+            mp.update(dt)
+
+        player_before = self.player.rect.copy()
+        controls = PlayerInput.read(self)
+        jumped = self.player.update(self, dt, now, controls)
+        shot = (self.shoot_pressed or self.shoot_held) and self.try_shoot(now)
+        if self.dynamite_pressed:
+            self.try_dynamite(now)
+        self.update_tutorial(now, jumped=jumped, shot=shot)
+
+        self._show_proximity_tips(now)
+        self._handle_touch_interactions(player_before, now)
+
+        # lawa / upadek
+        if any(self.player.rect.colliderect(r) for r in self.world.lava):
+            self.particle_burst(self.player.rect.centerx, self.player.rect.centery, (130, 195, 255), 14, 210, upward=True)
+            self.damage_player(self.player.rect.centerx, True)
+        elif self.player.rect.top > self.world.world_h + 80:
+            self.damage_player(self.player.rect.centerx, True)
+        if self.dead:
+            return
+
+        self._update_motes(dt)
+
+        # AI wrogów
+        for e in self.world.enemies:
+            e.update(self, dt, now)
+            if e.active and not e.falling_in_hole and self.player.rect.colliderect(e.rect):
+                self.touch_enemy(e)
+                if self.dead:
+                    return
+
+        # pociski
+        for b in self.bullets:
+            if not b.active:
+                continue
+            if now - b.born > BULLET_LIFE_MS:
+                b.active = False
+                continue
+            destination = b.destination(dt)
+            if not self.resolve_player_bullet(b, destination):
+                b.rect = destination
+        self.bullets = [b for b in self.bullets if b.active]
+
+        self._update_enemy_projectiles(dt, now)
+        if self.dead:
+            return
+
+        # dynamit
+        for s in self.sticks:
+            if s.active and now >= s.explode_at:
+                self.explode(s)
+        self.sticks = [s for s in self.sticks if s.active]
+        if self.dead:
+            return
+
+        self._check_finish_flag(now)
+
+        # popupy i kamera
+        self.popups = [p for p in self.popups if p.until > now]
+        self._follow_camera(dt, controls)
+
+    def _update_effects(self, dt: float, now: int):
+        """Cząstki, pierścienie, ptaki oraz wygasanie wstrząsu i combo."""
         for particle in self.particles:
             particle.update(dt)
         self.particles = [particle for particle in self.particles if particle.active]
@@ -1168,56 +1262,40 @@ class GameSession(GameSessionCombatMixin, GameSessionPhysicsMixin, GameSessionDr
         if self.combo and now >= self.combo_until:
             self.combo = 0
 
-        # Mikrozatrzymanie po trafieniu wzmacnia informację zwrotną, ale
-        # nadal pozwala rysować animację pierścienia i cząstek.
-        if now < self.hitstop_until:
-            self.popups = [p for p in self.popups if p.until > now]
-            return
+    def _update_death_fall(self, dt: float, now: int):
+        # Świat stoi, a postać wykonuje ostatni wyskok i spada bez kolizji.
+        player = self.player
+        player.vel.y = min(player.vel.y + DEATH_GRAVITY * dt, 1400.0)
+        player.pos += player.vel * dt
+        player.rect.topleft = (int(player.pos.x), int(player.pos.y))
+        player.death_angle += -player.facing * DEATH_SPIN_DEG * dt
+        if now >= self.death_at:
+            self.app.show_gameover(self)
 
-        if self.dead:
-            # Świat stoi, a postać wykonuje ostatni wyskok i spada bez kolizji.
-            player = self.player
-            player.vel.y = min(player.vel.y + DEATH_GRAVITY * dt, 1400.0)
-            player.pos += player.vel * dt
-            player.rect.topleft = (int(player.pos.x), int(player.pos.y))
-            player.death_angle += -player.facing * DEATH_SPIN_DEG * dt
-            if now >= self.death_at:
-                self.app.show_gameover(self)
-            return
-        if self.level_done:
-            if now >= self.transition_at:
-                if self.app.test_mode:
-                    # Test z generatora: od razu kolejna próba tej samej planszy.
-                    self.app.game = GameSession(self.app, self.level_index)
-                elif self.app.replay_mode:
-                    # Powtórka z ekranu wyboru poziomu wraca na ten ekran.
-                    self.app.finish_replay()
-                elif self.level_index + 1 < len(LEVELS):
-                    self.app.game = GameSession(
-                        self.app,
-                        self.level_index + 1,
-                        self.score,
-                        self.hearts,
-                        self.ammo,
-                        self.dynamites,
-                        self.dumdum,
-                        self.upgrades,
-                    )
-                else:
-                    self.app.show_ending(self.score, self.level_campaign_record)
-            return
+    def _advance_after_level(self):
+        """Po ukończeniu planszy: kolejna próba, powrót do wyboru, następny poziom lub zakończenie."""
+        if self.app.test_mode:
+            # Test z generatora: od razu kolejna próba tej samej planszy.
+            self.app.game = GameSession(self.app, self.level_index)
+        elif self.app.replay_mode:
+            # Powtórka z ekranu wyboru poziomu wraca na ten ekran.
+            self.app.finish_replay()
+        elif self.level_index + 1 < len(LEVELS):
+            self.app.game = GameSession(
+                self.app,
+                self.level_index + 1,
+                self.score,
+                self.hearts,
+                self.ammo,
+                self.dynamites,
+                self.dumdum,
+                self.upgrades,
+            )
+        else:
+            self.app.show_ending(self.score, self.level_campaign_record)
 
-        for mp in self.world.moving:
-            mp.update(dt)
-
-        player_before = self.player.rect.copy()
-        controls = PlayerInput.read(self)
-        jumped = self.player.update(self, dt, now, controls)
-        shot = (self.shoot_pressed or self.shoot_held) and self.try_shoot(now)
-        if self.dynamite_pressed:
-            self.try_dynamite(now)
-        self.update_tutorial(now, jumped=jumped, shot=shot)
-
+    def _show_proximity_tips(self, now: int):
+        """Podpowiedzi kontekstowe zależne od tego, przy czym stoi gracz."""
         if any(self.player.rect.colliderect(ladder) for ladder in self.world.ladders):
             self.show_context_tip("ladder", "DRABINA: W/S lub góra/dół. Spacja pozwala odskoczyć.", now)
         if any(chest is not self.world.vault and not chest.opened and self.player.rect.colliderect(chest.rect)
@@ -1242,6 +1320,8 @@ class GameSession(GameSessionCombatMixin, GameSessionPhysicsMixin, GameSessionDr
                 self.show_context_tip("boss", "BOSS: potrzebujesz DUM-DUM. Szukaj zapasu w sklepie.", now)
             break
 
+    def _handle_touch_interactions(self, player_before, now: int):
+        """Pickupy, skrzynie, punkty kontrolne, sklepy i sprężyny pod graczem."""
         # interakcje z pickupami
         for it in self.world.pickups:
             if it.active and self.player.rect.colliderect(it.rect):
@@ -1277,15 +1357,7 @@ class GameSession(GameSessionCombatMixin, GameSessionPhysicsMixin, GameSessionDr
                 self.shake(3, 100)
                 self.sounds.play("jump")
 
-        # lawa / upadek
-        if any(self.player.rect.colliderect(r) for r in self.world.lava):
-            self.particle_burst(self.player.rect.centerx, self.player.rect.centery, (130, 195, 255), 14, 210, upward=True)
-            self.damage_player(self.player.rect.centerx, True)
-        elif self.player.rect.top > self.world.world_h + 80:
-            self.damage_player(self.player.rect.centerx, True)
-        if self.dead:
-            return
-
+    def _update_motes(self, dt: float):
         # dryfujące drobinki pyłu na ekranie
         for m in self.motes:
             m["ph"] += dt * 1.7
@@ -1301,26 +1373,7 @@ class GameSession(GameSessionCombatMixin, GameSessionPhysicsMixin, GameSessionDr
             elif m["y"] > HEIGHT + 8:
                 m["y"] = -8
 
-        # AI wrogów
-        for e in self.world.enemies:
-            e.update(self, dt, now)
-            if e.active and not e.falling_in_hole and self.player.rect.colliderect(e.rect):
-                self.touch_enemy(e)
-                if self.dead:
-                    return
-
-        # pociski
-        for b in self.bullets:
-            if not b.active:
-                continue
-            if now - b.born > BULLET_LIFE_MS:
-                b.active = False
-                continue
-            destination = b.destination(dt)
-            if not self.resolve_player_bullet(b, destination):
-                b.rect = destination
-        self.bullets = [b for b in self.bullets if b.active]
-
+    def _update_enemy_projectiles(self, dt: float, now: int):
         # Pociski przeciwników mają krótki czas życia i znikają po kontakcie
         # z terenem, dzięki czemu nie mogą śledzić gracza przez pół planszy.
         for projectile in self.enemy_projectiles:
@@ -1351,17 +1404,8 @@ class GameSession(GameSessionCombatMixin, GameSessionPhysicsMixin, GameSessionDr
                     self.add_message("SPOWOLNIENIE!", self.player.rect.centerx,
                                      self.player.rect.top - 20, 900, RED)
         self.enemy_projectiles = [p for p in self.enemy_projectiles if p.active]
-        if self.dead:
-            return
 
-        # dynamit
-        for s in self.sticks:
-            if s.active and now >= s.explode_at:
-                self.explode(s)
-        self.sticks = [s for s in self.sticks if s.active]
-        if self.dead:
-            return
-
+    def _check_finish_flag(self, now: int):
         # meta
         if self.world.flag:
             fx, fb = self.world.flag
@@ -1373,8 +1417,7 @@ class GameSession(GameSessionCombatMixin, GameSessionPhysicsMixin, GameSessionDr
                 else:
                     self.complete_level(now)
 
-        # popupy i kamera
-        self.popups = [p for p in self.popups if p.until > now]
+    def _follow_camera(self, dt: float, controls):
         self.camera.follow(
             self.player.rect,
             self.player.vel.x,

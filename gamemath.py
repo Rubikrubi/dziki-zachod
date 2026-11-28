@@ -30,3 +30,8 @@ def heartbeat(now_ms: int, period_ms: int = 1050) -> float:
 def distance(a, b) -> float:
     """Odległość euklidesowa między dwoma punktami (x, y)."""
     return math.hypot(a[0] - b[0], a[1] - b[1])
+
+
+def shade(color, factor: float) -> tuple:
+    """Rozjaśnij (>1) lub przyciemnij (<1) kolor RGB, przycinając kanały do 0..255."""
+    return tuple(max(0, min(255, int(c * factor))) for c in color)

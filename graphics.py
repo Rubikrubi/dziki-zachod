@@ -9,7 +9,7 @@ import random
 import pygame
 
 from collections import OrderedDict
-from gamemath import clamp
+from gamemath import clamp, shade as _shade
 from levels import TILE
 from config import ASSET_DIR, HEIGHT, WIDTH
 
@@ -224,7 +224,7 @@ def build_wood_plank(size: tuple[int, int], seed: int = 0, tone: float = 1.0,
             freq = rng.uniform(0.008, 0.03)
             phase = rng.uniform(0, math.tau)
             dark = rng.random() < 0.65
-            col = tuple(max(0, min(255, int(c * (0.72 if dark else 1.22)))) for c in base)
+            col = _shade(base, 0.72 if dark else 1.22)
             alpha = rng.randint(70, 150)
             pts = [(x, gy + math.sin(x * freq + phase) * amp) for x in range(8, w - 8, 12)]
             if len(pts) > 1:

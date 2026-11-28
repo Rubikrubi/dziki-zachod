@@ -9,11 +9,11 @@ i bez brakujących plików tła.
 from __future__ import annotations
 
 import random
-import re
 from pathlib import Path
 
 from level_format import (
     DEFAULT_HEIGHT, DEFAULT_WIDTH, MAX_HEIGHT, MAX_WIDTH, MIN_HEIGHT, MIN_WIDTH, TILE_THEMES,
+    slugify,
 )
 from save_data import write_json
 
@@ -55,12 +55,6 @@ def place_secret_walls(grid: list[list[str]], count: int = 2):
     random.shuffle(candidates)
     for c, r in candidates[:count]:
         grid[r][c] = "!"
-
-
-def slugify(text: str) -> str:
-    table = str.maketrans("ąćęłńóśźżĄĆĘŁŃÓŚŹŻ", "acelnoszzACELNOSZZ")
-    slug = re.sub(r"[^a-z0-9]+", "_", text.translate(table).lower()).strip("_")
-    return slug or "nowy_poziom"
 
 
 def make_empty_grid(width: int, height: int) -> list[list[str]]:

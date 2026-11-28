@@ -22,6 +22,7 @@ from functools import lru_cache
 import pygame
 
 from config import ASSET_DIR
+from gamemath import shade as _shade
 from levels import TILE
 
 
@@ -113,10 +114,6 @@ PALETTES = {
 
 def _pal(prefix: str) -> dict:
     return PALETTES.get(prefix, PALETTES["sand"])
-
-
-def _shade(color, f: float):
-    return tuple(max(0, min(255, int(c * f))) for c in color)
 
 
 def _wave(x: float, n: int, phase: float, amp: float) -> float:

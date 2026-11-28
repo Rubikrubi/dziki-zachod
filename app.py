@@ -36,6 +36,18 @@ from game_session import GameSession
 from app_menus import AppMenusMixin
 
 
+def loadout_snapshot(score, hearts, ammo, dynamites, dumdum=0, upgrades=None) -> dict:
+    """Wyposażenie gracza w postaci gotowej do zapisu, z wartościami przyciętymi do dozwolonych zakresów."""
+    return {
+        "score": max(0, int(score)),
+        "hearts": max(1, min(MAX_HEARTS, int(hearts))),
+        "ammo": max(0, min(MAX_AMMO + 9, int(ammo))),
+        "dynamites": max(0, int(dynamites)),
+        "dumdum": max(0, int(dumdum)),
+        "upgrades": sanitize_upgrades(upgrades),
+    }
+
+
 class App(AppMenusMixin):
     def __init__(self, start_level: int | None = None):
         if web.WEB:
@@ -433,12 +445,7 @@ class App(AppMenusMixin):
             return
         self.save["continue"] = {
             "level": int(level),
-            "score": max(0, int(score)),
-            "hearts": max(1, min(MAX_HEARTS, int(hearts))),
-            "ammo": max(0, min(MAX_AMMO + 9, int(ammo))),
-            "dynamites": max(0, int(dynamites)),
-            "dumdum": max(0, int(dumdum)),
-            "upgrades": sanitize_upgrades(upgrades),
+            **loadout_snapshot(score, hearts, ammo, dynamites, dumdum, upgrades),
         }
         self.save["checkpoint"] = None
         self.persist_save()
@@ -451,12 +458,7 @@ class App(AppMenusMixin):
             "level": int(game.level_index),
             "x": float(game.world.spawn.x),
             "bottom": float(game.world.spawn.y),
-            "score": max(0, int(game.score)),
-            "hearts": max(1, min(MAX_HEARTS, int(game.hearts))),
-            "ammo": max(0, min(MAX_AMMO + 9, int(game.ammo))),
-            "dynamites": max(0, int(game.dynamites)),
-            "dumdum": max(0, int(game.dumdum)),
-            "upgrades": sanitize_upgrades(game.upgrades),
+            **loadout_snapshot(game.score, game.hearts, game.ammo, game.dynamites, game.dumdum, game.upgrades),
         }
         checkpoint.update(game.world_progress_snapshot())
         self.save["checkpoint"] = checkpoint
