@@ -5,29 +5,39 @@ from functools import lru_cache
 import pygame
 
 
-PANEL = (38, 25, 19)
-BORDER = (139, 98, 62)
-ACCENT = (250, 195, 102)
-PAPER = (253, 230, 190)
-SECONDARY = (217, 185, 148)
-MUTED = (177, 153, 132)
+PANEL = (32, 23, 23)
+BORDER = (135, 94, 67)
+ACCENT = (255, 201, 118)
+PAPER = (255, 237, 208)
+SECONDARY = (218, 189, 161)
+MUTED = (177, 157, 148)
 
 
 @lru_cache(maxsize=128)
 def panel_surface(size, fill=PANEL, border=BORDER, radius=14):
-    """Build a rounded panel with a restrained highlight at its top edge."""
+    """Build a bevelled panel with a subtle vertical gradient."""
     image = pygame.Surface(size, pygame.SRCALPHA)
     bounds = image.get_rect()
-    pygame.draw.rect(image, fill, bounds, border_radius=radius)
+    alpha = fill[3] if len(fill) == 4 else 255
+    for y in range(bounds.height):
+        light = 1.17 - 0.26 * y / max(1, bounds.height - 1)
+        color = tuple(min(255, round(channel * light)) for channel in fill[:3])
+        pygame.draw.line(image, (*color, alpha), (0, y), (bounds.width - 1, y))
+    if radius:
+        mask = pygame.Surface(size, pygame.SRCALPHA)
+        pygame.draw.rect(mask, (255, 255, 255, 255), bounds, border_radius=radius)
+        image.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
     pygame.draw.rect(image, border, bounds, 1, border_radius=radius)
-    highlight = tuple(min(255, channel + 19) for channel in fill[:3])
-    pygame.draw.line(image, highlight, (radius, 1), (bounds.right - radius - 1, 1))
+    if bounds.width > 2 * radius + 2 and bounds.height > 3:
+        highlight = tuple(min(255, channel + 24) for channel in fill[:3])
+        inset = max(2, radius)
+        pygame.draw.line(image, (*highlight, alpha), (inset, 1), (bounds.right - inset - 1, 1))
     return image
 
 
 def draw_panel(surface, rect, fill=PANEL, border=BORDER, *, radius=14, shadow=True):
     if shadow:
-        pygame.draw.rect(surface, (24, 14, 10), rect.move(0, 4), border_radius=radius)
+        pygame.draw.rect(surface, (19, 11, 13), rect.move(0, 3), border_radius=radius)
     surface.blit(panel_surface(rect.size, fill, border, radius), rect)
 
 

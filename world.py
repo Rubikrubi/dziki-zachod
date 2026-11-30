@@ -19,7 +19,7 @@ from level_story import LevelStory
 from levels import TILE
 from tuning import DRAW_CULL_MARGIN, PLAYER_SIZE, UPGRADE_OFFERS
 from config import HEIGHT, WIDTH
-from terrain_art import OUTLINE as TERRAIN_OUTLINE, draw_rapid
+from terrain_art import OUTLINE as TERRAIN_OUTLINE, TERRAIN_VARIANTS, draw_rapid
 from decor_art import FLAG_POLE_X, POSTER_CENTER, POSTER_H, POST_X as POSTER_POST_X
 from graphics import TUFT_COLORS, drop_shadow_strip, terrain_edge_shadows
 from game_assets import Assets
@@ -55,7 +55,7 @@ def pickup_look(assets: Assets, it: Pickup) -> tuple[pygame.Surface, tuple | Non
 def tile_variant(rect: pygame.Rect) -> int:
     """Stały, pseudolosowy wariant kafla — mniej powtarzalny wzór terenu."""
     c, r = rect.x // TILE, rect.y // TILE
-    return (c * 7 + r * 13 + (c * r) % 5) % 3
+    return ((c * 73856093) ^ (r * 19349663)) % TERRAIN_VARIANTS
 
 class World:
     def __init__(self, level_def: dict, level_index: int, difficulty: str = "normal"):

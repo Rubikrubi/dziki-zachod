@@ -25,7 +25,6 @@ from ui_layout import (
     OPTIONS_BACK_RECT, OPTIONS_PANEL_RECT, OPTIONS_ROW_RECTS, OPTIONS_VOLUME_TRACK,
     format_level_time, level_cell_rect, level_gold_limit_ms,
 )
-from graphics import build_wood_plank
 from game_session import GameSession
 
 
@@ -252,11 +251,18 @@ class AppMenusMixin:
         unlocked = self.level_unlocked(index)
         fill = (76, 49, 32) if selected else (46, 31, 24) if unlocked else (40, 31, 28)
         draw_panel(self.screen, rect, fill, ACCENT if selected else BORDER, radius=10)
+        if unlocked:
+            art = self.level_thumbnail(LEVELS[index]["theme"], rect.inflate(-4, -4).size)
+            self.screen.blit(art, rect.move(2, 2))
         if selected:
             pygame.draw.rect(self.screen, ACCENT, rect, 2, border_radius=10)
 
         number = self.outline_text("small", f"{index + 1:02d}", ACCENT if unlocked else UI_MUTED, 0)
-        self.screen.blit(number, (rect.left + 10, rect.top + 6))
+        number_rect = number.get_rect(topleft=(rect.left + 11, rect.top + 6))
+        if unlocked:
+            draw_panel(self.screen, number_rect.inflate(8, 1), (35, 24, 25, 226),
+                       (121, 81, 57), radius=4, shadow=False)
+        self.screen.blit(number, number_rect)
         center = (rect.right - 17, rect.top + 17)
         if medal in MEDAL_COLORS and unlocked:
             self.draw_star(self.screen, center, 8, MEDAL_COLORS[medal])
@@ -275,6 +281,27 @@ class AppMenusMixin:
         for row, line in enumerate(lines):
             label = self.fitted_text("tiny", line, color, rect.width - 20)
             self.screen.blit(label, (rect.left + 10, rect.top + top + row * line_height))
+
+    def level_thumbnail(self, theme, size):
+        key = ("level_thumbnail", self.assets.background_key(theme), size)
+        cached = self.assets.custom_art.get(key)
+        if cached is not None:
+            return cached
+        source = self.assets.background_for(theme)
+        area = pygame.Rect((0, 0), size).fit(source.get_rect())
+        area.center = source.get_rect().center
+        preview = pygame.transform.smoothscale(source.subsurface(area), size).convert_alpha()
+        shade = pygame.Surface(size, pygame.SRCALPHA)
+        for y in range(size[1]):
+            fade = clamp((y - 12) / 32, 0.0, 1.0)
+            pygame.draw.line(shade, (40, 27, 27, round(55 + 198 * fade)),
+                             (0, y), (size[0] - 1, y))
+        preview.blit(shade, (0, 0))
+        shade.fill((0, 0, 0, 0))
+        pygame.draw.rect(shade, (255, 255, 255, 255), shade.get_rect(), border_radius=8)
+        preview.blit(shade, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+        self.assets.custom_art[key] = preview
+        return preview
 
     def draw_level_details(self, medal):
         index = self.level_select_index
@@ -580,28 +607,6 @@ class AppMenusMixin:
                 elif self.options_selected == 5:
                     self.change_difficulty()
 
-    def _draw_tumbleweed(self):
-        x, rot = self.tumble_x, self.tumble_rot
-        y = 662
-        for i in range(7):
-            ang = rot + i * math.tau / 7
-            px = x + math.cos(ang) * 15
-            py = y + math.sin(ang) * 10
-            pygame.draw.circle(self.screen, (104, 78, 48), (int(px), int(py)), 5)
-            pygame.draw.circle(self.screen, (134, 102, 62), (int(px), int(py)), 2)
-        pygame.draw.circle(self.screen, (118, 88, 54), (int(x), int(y)), 4)
-
-    # ---------------------- rysowanie menu głównego ----------------------
-
-    def wood_plank(self, size, seed=0, tone=1.0, boards=1) -> pygame.Surface:
-        cache = self.__dict__.setdefault("_plank_cache", {})
-        key = (tuple(size), seed, round(tone, 2), boards)
-        surf = cache.get(key)
-        if surf is None:
-            surf = build_wood_plank(size, seed, tone, boards)
-            cache[key] = surf
-        return surf
-
     def gradient_text(self, size_key: str, text: str,
                       top=(255, 240, 160), bottom=(232, 132, 30),
                       outline=(104, 26, 12), outline_w=4,
@@ -667,47 +672,40 @@ class AppMenusMixin:
         pygame.draw.polygon(surface, hi, self._star_points(cx - radius * 0.12, cy - radius * 0.12,
                                                            radius * 0.45))
 
-    def draw_nail(self, surface, pos, r=5):
-        x, y = pos
-        pygame.draw.circle(surface, (22, 12, 6), (x, y + 1), r)
-        pygame.draw.circle(surface, (120, 104, 86), (x, y), r - 1)
-        pygame.draw.circle(surface, (196, 180, 150), (x - 1, y - 1), max(1, r - 3))
-
     def draw_menu_logo(self):
         rect = MENU_LOGO_RECT
-        board = self.wood_plank(rect.size, seed=91, tone=0.80, boards=2)
-        draw_panel(self.screen, rect, (57, 32, 20), BORDER, radius=10)
-        self.screen.blit(board, rect)
-        pygame.draw.rect(self.screen, BORDER, rect.inflate(-14, -14), 1, border_radius=7)
-        for x in (rect.left + 20, rect.right - 20):
-            for y in (rect.top + 20, rect.bottom - 20):
-                self.draw_nail(self.screen, (x, y), 4)
-        title = self.gradient_text("logo", "DZIKI ZACHÓD")
-        max_width = rect.width - 48
-        if title.get_width() > max_width:
-            title = pygame.transform.smoothscale(title, (max_width, round(title.get_height() * max_width / title.get_width())))
-        self.screen.blit(title, title.get_rect(midtop=(rect.centerx, rect.top + 21)))
-        subtitle = self.outline_text("small", "PRZYGODA NA POGRANICZU", PAPER, 1)
-        self.screen.blit(subtitle, subtitle.get_rect(midbottom=(rect.centerx, rect.bottom - 18)))
-        for x in (rect.left + 64, rect.right - 64):
-            pygame.draw.line(self.screen, ACCENT, (x - 18, rect.bottom - 30), (x + 18, rect.bottom - 30), 1)
+        for word, size, y, top, bottom in (
+            ("DZIKI", "title", rect.top, (255, 246, 221), (251, 209, 149)),
+            ("ZACHÓD", "logo", rect.top + 58, (255, 228, 168), (235, 154, 70)),
+        ):
+            title = self.gradient_text(size, word, top, bottom, outline=(80, 40, 28),
+                                       outline_w=1, rim=(27, 14, 20), rim_w=2, shadow=5)
+            self.screen.blit(title, (rect.left, y), title.get_bounding_rect())
+        line_color = (169, 111, 75)
+        x, y = rect.left, rect.bottom + 5
+        pygame.draw.line(self.screen, line_color, (x + 13, y), (MENU_BUTTON_RECTS[0].right, y))
+        pygame.draw.polygon(self.screen, ACCENT, ((x, y), (x + 5, y - 4), (x + 10, y), (x + 5, y + 4)))
 
     def draw_menu_footer(self):
         rect = MENU_FOOTER_RECT
-        draw_panel(self.screen, rect, (44, 29, 22), radius=10)
+        pygame.draw.line(self.screen, BORDER, rect.topleft, (rect.right, rect.top))
         bindings = (("W / S", "Nawiguj"), ("Enter", "Wybierz"), ("Esc", "Wstecz"))
         for i, (key, label) in enumerate(bindings):
-            x = rect.left + 17 + i * 160
+            x = rect.left + i * 140
             cap = self.outline_text("tiny", key, PAPER, 0)
-            chip = cap.get_rect(midleft=(x + 8, rect.centery)).inflate(16, 8)
-            draw_panel(self.screen, chip, (63, 43, 30), BORDER, radius=5, shadow=False)
+            chip = cap.get_rect(midleft=(x + 7, rect.centery + 5)).inflate(14, 7)
+            draw_panel(self.screen, chip, (49, 34, 33), BORDER, radius=4, shadow=False)
             self.screen.blit(cap, cap.get_rect(center=chip.center))
             hint = self.outline_text("tiny", label, SECONDARY, 0)
-            self.screen.blit(hint, hint.get_rect(midleft=(chip.right + 8, rect.centery)))
+            self.screen.blit(hint, hint.get_rect(midleft=(chip.right + 8, chip.centery)))
 
     def draw_menu_heroes(self, now):
-        title = self.outline_text("small", "WYBIERZ POSTAĆ", PAPER, 1)
-        self.screen.blit(title, (MENU_HERO_RECTS[0].left, MENU_HERO_RECTS[0].top - 34))
+        first, last = MENU_HERO_RECTS
+        title = self.outline_text("small", "Wybierz postać", PAPER, 1)
+        title_rect = title.get_rect(bottomleft=(first.left, first.top - 13))
+        self.screen.blit(title, title_rect)
+        pygame.draw.line(self.screen, BORDER, (title_rect.right + 15, title_rect.centery),
+                         (last.right, title_rect.centery))
         skin = self.save.get("skin", "A")
         mouse = self.mouse_position()
         for rect, value, key, label in zip(
@@ -715,65 +713,36 @@ class AppMenusMixin:
         ):
             active = skin == value
             focused = active or rect.collidepoint(mouse)
-            fill = (73, 46, 30) if active else (44, 30, 24)
-            draw_panel(self.screen, rect, fill, ACCENT if focused else BORDER, radius=14)
-            if focused:
-                pygame.draw.rect(self.screen, ACCENT, rect, 2, border_radius=14)
-            portrait_area = pygame.Rect(rect.left + 15, rect.top + 15, rect.width - 30, 174)
-            draw_panel(self.screen, portrait_area, (55, 37, 28), (91, 63, 46), radius=9, shadow=False)
-            floor = portrait_area.bottom - 14
-            backlight = self.assets.glow(144, (231, 153, 83))
-            self.screen.blit(backlight, backlight.get_rect(center=(rect.centerx, floor - 70)))
-            pygame.draw.ellipse(self.screen, (39, 24, 18), (rect.centerx - 49, floor - 9, 98, 16))
-            portrait = self.assets.image(key, 0.67)
+            fill = (76, 49, 36, 246) if active else (36, 27, 28, 240)
+            draw_panel(self.screen, rect, fill, ACCENT if focused else BORDER, radius=9)
+            portrait_area = pygame.Rect(rect.left + 8, rect.top + 8, 76, rect.height - 16)
+            draw_panel(self.screen, portrait_area, (54, 34, 29), (112, 72, 49), radius=6, shadow=False)
+            light = self.assets.glow(80, (242, 158, 82))
+            self.screen.blit(light, light.get_rect(center=portrait_area.center))
+            pygame.draw.ellipse(self.screen, (35, 22, 22),
+                                (portrait_area.centerx - 23, portrait_area.bottom - 12, 46, 8))
+            portrait = self.assets.image(key, 0.37)
             bob = round(2 * math.sin(now / 380)) if active else 0
-            self.screen.blit(portrait, portrait.get_rect(midbottom=(rect.centerx, floor + bob)))
-            name = self.outline_text("ui", label, PAPER, 0)
-            self.screen.blit(name, name.get_rect(midtop=(rect.centerx, rect.top + 201)))
+            self.screen.blit(portrait, portrait.get_rect(midbottom=(portrait_area.centerx, portrait_area.bottom - 6 + bob)))
+            name = self.fitted_text("small", label, PAPER, rect.right - portrait_area.right - 15)
+            name_rect = name.get_rect(midleft=(portrait_area.right + 8, rect.centery - 10))
+            self.screen.blit(name, name_rect)
             if active:
-                marker = self.outline_text("tiny", "WYBRANA POSTAĆ", ACCENT, 0)
-                self.screen.blit(marker, marker.get_rect(midbottom=(rect.centerx, rect.bottom - 12)))
+                x, y = name_rect.left + 5, rect.centery + 15
+                pygame.draw.lines(self.screen, ACCENT, False, ((x - 5, y), (x - 1, y + 4), (x + 6, y - 4)), 2)
+                marker = self.outline_text("tiny", "Wybrana", ACCENT, 0)
+                self.screen.blit(marker, marker.get_rect(midleft=(x + 12, y)))
 
-    def draw_wanted_poster(self, now: int):
-        """List gończy z rekordem — krój Smokum jak na prawdziwych plakatach."""
-        poster = self.__dict__.get("_wanted_cache")
-        record = int(self.save.get("highscore", 0))
-        if poster is None or poster[0] != record:
-            w, h = 196, 252
-            surf = pygame.Surface((w, h), pygame.SRCALPHA)
-            rng = random.Random(7)
-            pts = [(rng.randint(0, 5), rng.randint(0, 5)), (w - rng.randint(1, 6), rng.randint(0, 4)),
-                   (w - rng.randint(1, 5), h - rng.randint(1, 6)), (rng.randint(0, 4), h - rng.randint(1, 5))]
-            pygame.draw.polygon(surf, (226, 198, 150), pts)
-            specks = pygame.Surface((w, h), pygame.SRCALPHA)
-            for _ in range(160):
-                x, y = rng.randint(8, w - 10), rng.randint(8, h - 10)
-                pygame.draw.circle(specks, (150, 112, 66, rng.randint(20, 60)), (x, y), rng.randint(1, 3))
-            surf.blit(specks, (0, 0))
-            pygame.draw.rect(surf, (96, 60, 30), (10, 10, w - 20, h - 20), 2)
-            ink = (62, 34, 18)
-            head = self.font_sign.render("POSZUKIWANY", True, ink)
-            if head.get_width() > w - 28:
-                head = pygame.transform.smoothscale(
-                    head, (w - 28, int(head.get_height() * (w - 28) / head.get_width())))
-            surf.blit(head, (w // 2 - head.get_width() // 2, 18))
-            label = self.font_type.render("rekordzista", True, ink)
-            surf.blit(label, (w // 2 - label.get_width() // 2, 18 + head.get_height() + 4))
-            sheriff = self.assets.image("artifact", 0.18)
-            surf.blit(sheriff, (w // 2 - sheriff.get_width() // 2, 94))
-            reward = self.font_type.render("NAGRODA", True, ink)
-            surf.blit(reward, (w // 2 - reward.get_width() // 2, h - 76))
-            amount = self.font_sign.render(f"${record}", True, (120, 30, 18))
-            if amount.get_width() > w - 28:
-                amount = pygame.transform.smoothscale(
-                    amount, (w - 28, int(amount.get_height() * (w - 28) / amount.get_width())))
-            surf.blit(amount, (w // 2 - amount.get_width() // 2, h - 52))
-            self.draw_nail(surf, (w // 2, 9), 5)
-            poster = (record, pygame.transform.rotate(surf, -4))
-            self.__dict__["_wanted_cache"] = poster
-        image = poster[1]
-        sway = math.sin(now / 900) * 1.5
-        self.screen.blit(image, (WIDTH - image.get_width() - 34, 22 + int(sway)))
+    def draw_menu_record(self):
+        panel = pygame.Rect(MENU_HERO_RECTS[-1].right - 182, 39, 182, 65)
+        draw_panel(self.screen, panel, (43, 28, 28, 235), (168, 110, 70), radius=8)
+        star = self.assets.image("artifact", 0.12)
+        self.screen.blit(star, star.get_rect(center=(panel.left + 30, panel.centery)))
+        label = self.outline_text("tiny", "REKORD", SECONDARY, 0)
+        record = self.fitted_text("small", f"{self.save.get('highscore', 0):,}".replace(",", " "),
+                                  ACCENT, panel.width - 65)
+        self.screen.blit(label, (panel.left + 57, panel.top + 9))
+        self.screen.blit(record, (panel.left + 57, panel.top + 27))
 
     def draw_title(self):
         now = pygame.time.get_ticks()
@@ -781,18 +750,21 @@ class AppMenusMixin:
         if not self.menu_item_enabled(MENU_ITEMS[self.menu_selected][0]):
             self.menu_selected = 0
         self.screen.blit(self.menu_background, (0, 0))
-        self._draw_tumbleweed()
-        self.screen.blit(self.vignette, (0, 0))
-        self.draw_wanted_poster(now)
+        pygame.draw.rect(self.screen, (125, 78, 62), (21, 21, WIDTH - 42, HEIGHT - 42), 1)
+        self.draw_menu_record()
         self.draw_menu_logo()
         self.draw_menu_heroes(now)
 
         for index, (key, label) in enumerate(MENU_ITEMS):
             active = index == self.menu_selected
             shortcut = f"Poziom {progress['level'] + 1}" if key == "continue" and progress else None
-            self.draw_ui_button(MENU_BUTTON_RECTS[index], label, selected=active,
-                                enabled=self.menu_item_enabled(key), primary=active and key in ("new", "continue"),
+            rect = MENU_BUTTON_RECTS[index]
+            primary = active and key in ("new", "continue")
+            self.draw_ui_button(rect, label, selected=active,
+                                enabled=self.menu_item_enabled(key), primary=primary,
                                 shortcut=shortcut, align_left=True)
+            if active and not shortcut:
+                chevron(self.screen, (rect.right - 20, rect.centery), 1, (36, 18, 13) if primary else ACCENT, 5)
         self.draw_menu_footer()
         if self.new_game_confirmation:
             self.draw_new_game_confirmation()

@@ -1,15 +1,14 @@
 # -*- coding: utf-8 -*-
-"""Generowane grafiki pomocnicze: tła pastelowe, winiety, deski, cienie i pamięć grafik własnych obiektów."""
+"""Grafiki pomocnicze: tła, winiety, cienie i pamięć grafik własnych obiektów."""
 
 from __future__ import annotations
 
 import math
-import random
 
 import pygame
 
 from collections import OrderedDict
-from gamemath import clamp, shade as _shade
+from gamemath import clamp
 from levels import TILE
 from config import ASSET_DIR, HEIGHT, WIDTH
 
@@ -168,86 +167,33 @@ def danger_vignette(w: int, h: int) -> pygame.Surface:
 
 
 def build_menu_background(assets=None) -> pygame.Surface:
-    """Rysunkowe miasteczko używane również jako tło poziomu."""
-    background = assets.bg["bg_town"].copy() if assets is not None else None
-    if background is None:
-        try:
-            source = pygame.image.load(str(ASSET_DIR / "bg_town.png"))
-            source = pygame.transform.smoothscale(source, (WIDTH, HEIGHT))
-            background = make_pastel_background(source, PASTEL_BG_TINTS["bg_town"])
-        except (FileNotFoundError, OSError, pygame.error, ValueError):
-            pass
-    if background is None:
-        background = pygame.Surface((WIDTH, HEIGHT))
-        background.fill((120, 70, 40))
+    """Przygotuj ilustrację tytułową i strefy o wyższym kontraście pod menu."""
     try:
-        background = background.convert()
-    except pygame.error:
-        pass
+        source = pygame.image.load(str(ASSET_DIR / "title_canyon.png")).convert()
+        source_area = pygame.Rect(0, 0, WIDTH, HEIGHT).fit(source.get_rect())
+        source_area.center = source.get_rect().center
+        scaled = pygame.transform.smoothscale(source.subsurface(source_area), (WIDTH, HEIGHT))
+        background = make_pastel_background(scaled, PASTEL_BG_TINTS["bg_canyon"])
+    except (OSError, pygame.error):
+        if assets is not None:
+            background = assets.bg["bg_town"].copy()
+        else:
+            background = pygame.Surface((WIDTH, HEIGHT))
+            background.fill((72, 43, 39))
 
-    # Ciepły, ciemniejszy pas z lewej strony — czytelność szyldu i desek.
-    shade = pygame.Surface((WIDTH, 1), pygame.SRCALPHA)
+    left = pygame.Surface((WIDTH, 1), pygame.SRCALPHA)
     for x in range(WIDTH):
-        t = clamp(1.0 - x / (WIDTH * 0.62), 0.0, 1.0)
-        shade.set_at((x, 0), (34, 16, 8, int(150 * t ** 1.4)))
-    background.blit(pygame.transform.scale(shade, (WIDTH, HEIGHT)), (0, 0))
+        dim = clamp((700 - x) / 550, 0.0, 1.0)
+        left.set_at((x, 0), (22, 13, 20, round(174 * dim ** 1.3)))
+    background.blit(pygame.transform.scale(left, (WIDTH, HEIGHT)), (0, 0))
+
+    edges = pygame.Surface((1, HEIGHT), pygame.SRCALPHA)
+    for y in range(HEIGHT):
+        bottom = clamp((y - 385) / (HEIGHT - 385), 0.0, 1.0)
+        top = clamp((115 - y) / 115, 0.0, 1.0)
+        edges.set_at((0, y), (22, 13, 20, round(156 * bottom ** 1.2 + 57 * top)))
+    background.blit(pygame.transform.scale(edges, (WIDTH, HEIGHT)), (0, 0))
     return background
-
-
-def build_wood_plank(size: tuple[int, int], seed: int = 0, tone: float = 1.0,
-                     boards: int = 1) -> pygame.Surface:
-    """Proceduralna, postrzępiona deska z usłojeniem (rysowana raz i cache'owana)."""
-    w, h = size
-    rng = random.Random(seed)
-    surf = pygame.Surface((w, h), pygame.SRCALPHA)
-    board_h = h / boards
-    for b in range(boards):
-        top = int(b * board_h)
-        bottom = int((b + 1) * board_h)
-        base = tuple(int(c * tone * rng.uniform(0.9, 1.08)) for c in (112, 72, 40))
-        # Nieregularny obrys deski: lekko wyszczerbione końce.
-        inset_l = rng.randint(0, 6)
-        inset_r = rng.randint(0, 6)
-        points = [
-            (inset_l, top + 2), (w * 0.3, top + rng.randint(0, 2)),
-            (w * 0.7, top + rng.randint(0, 3)), (w - 1 - inset_r, top + 1),
-            (w - 1 - rng.randint(0, 4), (top + bottom) // 2),
-            (w - 1 - inset_r, bottom - 2), (w * 0.6, bottom - 1 - rng.randint(0, 2)),
-            (w * 0.25, bottom - 1), (inset_l + rng.randint(0, 3), bottom - 3),
-            (rng.randint(0, 4), (top + bottom) // 2),
-        ]
-        pygame.draw.polygon(surf, (*base, 255), points)
-        # Usłojenie: faliste, ciemniejsze i jaśniejsze żyłki.
-        for _ in range(max(4, int((bottom - top) / 4))):
-            gy = rng.uniform(top + 4, bottom - 4)
-            amp = rng.uniform(0.5, 2.2)
-            freq = rng.uniform(0.008, 0.03)
-            phase = rng.uniform(0, math.tau)
-            dark = rng.random() < 0.65
-            col = _shade(base, 0.72 if dark else 1.22)
-            alpha = rng.randint(70, 150)
-            pts = [(x, gy + math.sin(x * freq + phase) * amp) for x in range(8, w - 8, 12)]
-            if len(pts) > 1:
-                pygame.draw.lines(surf, (*col, alpha), False, pts, 1)
-        # Sęki.
-        for _ in range(rng.randint(0, 2)):
-            kx = rng.randint(30, max(31, w - 30))
-            ky = rng.randint(top + 8, max(top + 9, bottom - 8))
-            pygame.draw.ellipse(surf, (*tuple(int(c * 0.55) for c in base), 200),
-                                (kx - 7, ky - 3, 14, 6))
-        # Fazowanie: jasna górna krawędź, ciemna dolna.
-        pygame.draw.line(surf, (*tuple(min(255, int(c * 1.45)) for c in base), 170),
-                         (inset_l + 3, top + 3), (w - inset_r - 4, top + 3), 2)
-        pygame.draw.line(surf, (24, 12, 6, 210), (inset_l + 2, bottom - 3),
-                         (w - inset_r - 3, bottom - 3), 3)
-    return surf
-
-
-def build_warmth(w: int, h: int) -> pygame.Surface:
-    """Delikatny, ciepły filtr świetlny nakładany na całą scenę."""
-    warm = pygame.Surface((1, 1), pygame.SRCALPHA)
-    warm.fill((255, 198, 132, 13))
-    return pygame.transform.scale(warm, (w, h))
 
 
 # --------------------------- zasoby ---------------------------

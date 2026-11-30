@@ -85,7 +85,7 @@ W = TILE * S         # 128
 OUTLINE = (52, 32, 22)
 OUTLINE_PX = 5       # w przestrzeni 2x, czyli ~2,5 px na ekranie
 CORNER_R = 20
-TERRAIN_VARIANTS = 3
+TERRAIN_VARIANTS = 7
 PLANK_H = 24         # wysokość grafiki kładki na ekranie (collider ma 22 px)
 
 PALETTES = {
@@ -124,18 +124,21 @@ def _wave(x: float, n: int, phase: float, amp: float) -> float:
 # ---------------------------------------------------------------- ciało bryły
 
 def _body_layers(surf, pal, rng):
-    """Piaskowiec / ziemia: poziome warstwy z falistym brzegiem."""
+    """Suche osady z lokalnymi, spękanymi płaszczyznami i aproksymacją ziaren."""
     surf.fill(pal["body"])
-    bands = ((22, 14, pal["light"], 1, 0.4), (52, 10, pal["dark"], 2, 1.7),
-             (78, 16, pal["light"], 1, 2.9), (106, 9, pal["dark"], 2, 4.1))
-    for y0, h, col, n, ph in bands:
-        top = [(x, y0 + _wave(x, n, ph, 4)) for x in range(0, W + 1, 4)]
-        bottom = [(x, y0 + h + _wave(x, n, ph + 1.3, 3)) for x in range(W, -1, -4)]
-        pygame.draw.polygon(surf, col, top + bottom)
-        pygame.draw.lines(surf, pal["line"], False,
-                          [(x, y + h + _wave(x, n, ph + 1.3, 3) - _wave(x, n, ph, 4))
-                           for x, y in top], 2)
-    _specks(surf, pal, rng)
+    base = pygame.Color(*pal["body"])
+    light = base.lerp(pal["light"], 0.70)
+    dark = base.lerp(pal["dark"], 0.55)
+    for y in (19, 51, 83, 106):
+        x = rng.randint(3, 46)
+        y += rng.randint(-8, 8)
+        length = rng.randint(32, min(81, W - x - 3))
+        ridge = [(x, y + 3), (x + length // 4, y - 3), (x + length * 2 // 3, y + 1),
+                 (x + length, y - 4)]
+        foot = [(x + length * 3 // 4, y + 8), (x + length // 3, y + rng.randint(9, 14))]
+        pygame.draw.polygon(surf, rng.choice((light, dark)), ridge + foot)
+        pygame.draw.lines(surf, dark, False, ridge[1:], 2)
+    _specks(surf, pal, rng, 6)
 
 
 def _specks(surf, pal, rng, count=5):
@@ -143,38 +146,45 @@ def _specks(surf, pal, rng, count=5):
     for _ in range(count):
         x, y = rng.randint(14, W - 18), rng.randint(14, W - 16)
         w, h = rng.randint(6, 13), rng.randint(4, 8)
-        pygame.draw.ellipse(surf, pal["speck"], (x, y, w, h))
-        pygame.draw.ellipse(surf, _shade(pal["light"], 1.08), (x + 2, y + 1, max(2, w // 3), 2))
-    if rng.random() < 0.6:
-        x, y = rng.randint(24, W - 30), rng.randint(30, W - 30)
-        pts = [(x, y)]
-        for _ in range(3):
-            x += rng.randint(5, 10)
-            y += rng.randint(-6, 8)
-            pts.append((x, y))
-        pygame.draw.lines(surf, pal["line"], False, pts, 2)
+        pygame.draw.polygon(surf, pal["speck"], (
+            (x, y + h - 2), (x + w // 3, y), (x + w, y + 1), (x + w - 3, y + h),
+        ))
+        pygame.draw.line(surf, pal["light"], (x + w // 3, y), (x + w - 2, y + 1))
+    if rng.random() < 0.7:
+        x, y = rng.randint(19, W - 48), rng.randint(29, W - 36)
+        pts = [(x, y), (x + 9, y + 6), (x + 24, y + 6), (x + 35, y + 12)]
+        pygame.draw.lines(surf, _shade(pal["body"], 0.84), False, pts, 2)
+    for _ in range(26):
+        x, y = rng.randint(5, W - 6), rng.randint(8, W - 9)
+        color = _shade(surf.get_at((x, y))[:3], rng.choice((0.90, 1.09)))
+        pygame.draw.line(surf, color, (x, y), (x + rng.randint(1, 4), y))
 
 
 def _body_stone(surf, pal, rng):
-    """Mur z zaokrąglonych kamieni w przesuniętych rzędach (okres = kafel)."""
+    """Kamienny mur z łupanymi krawędziami i podświetlonymi powierzchniami."""
     surf.fill(pal["line"])
     row_h = W // 2
     tones = (pal["body"], pal["light"], pal["dark"])
     for row in range(2):
-        offset = 0 if row == 0 else -W // 4
-        for i in range(-1, 3):
-            x = offset + i * (W // 2)
-            straddles = x < 0 or x + W // 2 > W
-            # Kamienie na styku kafli mają stały kolor — sąsiedni wariant pasuje.
-            col = tones[(row + i) % 3] if straddles else rng.choice(tones)
-            for dx in ((0, W, -W) if straddles else (0,)):
-                r = pygame.Rect(x + dx + 3, row * row_h + 3, W // 2 - 6, row_h - 6)
-                pygame.draw.rect(surf, col, r, border_radius=14)
-                pygame.draw.rect(surf, _shade(col, 0.82),
-                                 r.inflate(-6, -6).move(2, 4), border_radius=11)
-                pygame.draw.rect(surf, col, r.inflate(-10, -12).move(-1, -2), border_radius=10)
-                pygame.draw.arc(surf, _shade(col, 1.18), r.inflate(-8, -8),
-                                math.radians(95), math.radians(175), 3)
+        cuts = (0, rng.randint(47, 79), W) if row == 0 else (-32, 32, 96, 160)
+        for left, right in zip(cuts, cuts[1:]):
+            crosses_edge = left < 0 or right > W
+            stone_rng = random.Random(24) if crosses_edge else rng
+            color = stone_rng.choice(tones)
+            x, y, end, bottom = left + 2, row * row_h + 2, right - 2, (row + 1) * row_h - 2
+            corner = stone_rng.randint(7, 15)
+            outline = [(x + corner, y), (end - 10, y + 1), (end, y + 12),
+                       (end - 1, bottom - corner), (end - corner, bottom),
+                       (x + 9, bottom - 2), (x, bottom - 12), (x + 2, y + corner)]
+            face = [(px + (4 if px < (x + end) / 2 else -5),
+                     py + (4 if py < (y + bottom) / 2 else -7)) for px, py in outline]
+            pygame.draw.polygon(surf, _shade(color, 0.76), outline)
+            pygame.draw.polygon(surf, color, face)
+            pygame.draw.lines(surf, _shade(color, 1.13), False, [face[-1], *face[:2]], 2)
+            if not crosses_edge:
+                mark_x = (x + end) // 2
+                pygame.draw.lines(surf, _shade(color, 0.88), False,
+                                  ((mark_x - 7, y + 15), (mark_x, y + 23), (mark_x + 9, y + 23)), 2)
 
 
 def _body(surf, prefix, rng):

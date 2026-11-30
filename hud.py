@@ -7,6 +7,8 @@ from interface import ACCENT, BORDER, PAPER, SECONDARY, draw_panel
 
 
 DANGER = (255, 141, 123)
+HUD_FILL = (35, 27, 29, 238)
+READOUT = (32, 23, 24)
 
 
 class TrailHUD:
@@ -18,9 +20,9 @@ class TrailHUD:
         self.location = pygame.Rect(width // 2 - 238, 16, 476, 66)
         self.inventory = pygame.Rect(width - 385, 16, 365, 66)
         self.skills_hint = pygame.Rect(self.status.left, self.status.bottom + 12, 160, 34)
-        self.cards = pygame.Surface((width, 90), pygame.SRCALPHA)
+        self.cards = pygame.Surface((width, self.status.bottom + 4), pygame.SRCALPHA)
         for rect in (self.status, self.location, self.inventory):
-            draw_panel(self.cards, rect, (37, 26, 21, 246))
+            draw_panel(self.cards, rect, HUD_FILL, radius=8)
 
     def draw(self, surface, game, now):
         surface.blit(self.cards, (0, 0))
@@ -33,7 +35,7 @@ class TrailHUD:
 
     def draw_skills_hint(self, surface):
         panel = self.skills_hint
-        draw_panel(surface, panel, (37, 26, 21, 246), radius=8)
+        draw_panel(surface, panel, HUD_FILL, radius=6)
         key = self.text("tiny", "U", ACCENT, 0)
         cap = pygame.Rect(panel.left + 6, panel.top + 5, 25, 24)
         draw_panel(surface, cap, (78, 50, 32), BORDER, radius=5, shadow=False)
@@ -99,14 +101,17 @@ class TrailHUD:
 
     def draw_status(self, surface, game, now):
         panel = self.status
+        health_x = panel.left + 59
+        caption = self.text("tiny", "ŻYCIE", SECONDARY, 0)
+        surface.blit(caption, caption.get_rect(midtop=(health_x, panel.top + 7)))
         for i in range(game.max_hearts):
-            center = (panel.left + 21 + i * 25, panel.centery)
+            center = (health_x + round((i - (game.max_hearts - 1) / 2) * 24), panel.top + 42)
             last_heart = i == 0 and game.hearts == 1
             # Ostatnie serce bije w tym samym rytmie co czerwona winieta kadru.
             pulse = 0.0
             if last_heart and game.max_hearts > 1 and not game.app.save.get("reduced_shake", False):
                 pulse = heartbeat(now)
-            heart = self.assets.heart(29 + int(round(5 * pulse)), i < game.hearts)
+            heart = self.assets.heart(27 + int(round(5 * pulse)), i < game.hearts)
             if last_heart:
                 pygame.draw.circle(surface, (110, 43, 34), center, 14 + int(round(2 * pulse)))
             surface.blit(heart, heart.get_rect(center=center))
@@ -118,25 +123,26 @@ class TrailHUD:
             ("MONETY", str(game.coin_count), ACCENT, 237, 72),
             ("CZAS", f"{minutes:02d}:{seconds:02d}", PAPER, 318, 78),
         )
-        pygame.draw.line(surface, BORDER, (panel.left + 113, panel.top + 12), (panel.left + 113, panel.bottom - 12))
+        x = panel.left + 113
+        pygame.draw.line(surface, BORDER, (x, panel.top + 11), (x, panel.bottom - 11))
         for label, value, color, offset, width in stats:
             x = panel.left + offset
             caption = self.text("tiny", label, SECONDARY, 0)
-            number = self.fitted("small", value, color, width)
-            surface.blit(caption, caption.get_rect(midtop=(x, panel.top + 9)))
-            surface.blit(number, number.get_rect(midtop=(x, panel.top + 28)))
+            number = self.fitted("ui", value, color, width)
+            surface.blit(caption, caption.get_rect(midtop=(x, panel.top + 7)))
+            surface.blit(number, number.get_rect(center=(x, panel.top + 42)))
 
     def draw_location(self, surface, game, now):
         panel = self.location
         mode = "TEST" if game.app.test_mode else "POWTÓRKA" if game.app.replay_mode else "POZIOM"
         prefix = self.text("tiny", f"{mode} {game.level_index + 1:02d}", ACCENT, 0)
-        surface.blit(prefix, (panel.left + 14, panel.top + 9))
+        surface.blit(prefix, (panel.left + 14, panel.top + 7))
         completion = round(100 * game.collectibles_collected / max(1, game.collectibles_total))
-        caption = self.text("tiny", f"ZBIORY {completion}%", SECONDARY, 0)
-        surface.blit(caption, caption.get_rect(topright=(panel.right - 14, panel.top + 9)))
+        caption = self.text("tiny", f"SKARBY {completion}%", SECONDARY, 0)
+        surface.blit(caption, caption.get_rect(topright=(panel.right - 14, panel.top + 7)))
 
-        title = self.fitted("small", game.world.level["name"], PAPER, panel.width - 28)
-        surface.blit(title, title.get_rect(midtop=(panel.centerx, panel.top + 25)))
+        title = self.fitted("ui", game.world.level["name"], PAPER, panel.width - 28)
+        surface.blit(title, title.get_rect(center=(panel.centerx, panel.top + 36)))
         star_ms = game.star_remaining(now)
         status = ""
         status_color = ACCENT
@@ -149,18 +155,20 @@ class TrailHUD:
             status = f"SERIA ×{game.combo}"
         if status:
             badge = self.text("tiny", status, status_color, 0)
-            surface.blit(badge, badge.get_rect(midtop=(panel.centerx, panel.top + 8)))
+            surface.blit(badge, badge.get_rect(midtop=(panel.centerx, panel.top + 6)))
 
         if game.world.flag:
             span = game.world.flag[0] - game.level_origin_x
             if abs(span) > 1:
                 progress = max(0.0, min(1.0, (game.player.rect.centerx - game.level_origin_x) / span))
-                track = pygame.Rect(panel.left + 14, panel.bottom - 10, panel.width - 28, 4)
-                pygame.draw.rect(surface, (101, 73, 51), track, border_radius=2)
+                track = pygame.Rect(panel.left + 15, panel.bottom - 10, panel.width - 30, 3)
+                pygame.draw.rect(surface, (110, 76, 60), track, border_radius=2)
                 fill = track.copy()
                 fill.width = round(progress * track.width)
                 if fill.width:
                     pygame.draw.rect(surface, ACCENT, fill, border_radius=2)
+                x, y = track.left + fill.width, track.centery
+                pygame.draw.polygon(surface, ACCENT, ((x - 4, y), (x, y - 4), (x + 4, y), (x, y + 4)))
 
     def draw_inventory(self, surface, game):
         panel = self.inventory
@@ -174,9 +182,9 @@ class TrailHUD:
         for i, (label, key, scale, value, active, empty) in enumerate(slots):
             slot = pygame.Rect(panel.left + 7 + i * 89, panel.top + 7, 84, 52)
             if active:
-                draw_panel(surface, slot, (81, 52, 33), ACCENT, radius=8, shadow=False)
-            elif i and not (selected and i == 2):
-                pygame.draw.line(surface, BORDER, (slot.left - 3, slot.top + 5), (slot.left - 3, slot.bottom - 5))
+                draw_panel(surface, slot, (77, 47, 32), ACCENT, radius=6, shadow=False)
+            else:
+                draw_panel(surface, slot, READOUT, (78, 54, 48), radius=6, shadow=False)
             caption = self.text("tiny", label, ACCENT if active else SECONDARY, 0)
             surface.blit(caption, caption.get_rect(midtop=(slot.centerx, slot.top + 3)))
             icon = self.assets.image(key, scale)

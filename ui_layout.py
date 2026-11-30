@@ -11,7 +11,7 @@ from tuning import MOVE_SPEED, SHOP_STOCK
 from config import HEIGHT, WIDTH
 
 
-# Menu główne w stylu drewnianych desek.
+# Menu główne i wybór postaci na tle ilustracji.
 MENU_ITEMS = (
     ("new", "Nowa gra"),
     ("continue", "Kontynuuj"),
@@ -21,9 +21,9 @@ MENU_ITEMS = (
     ("credits", "Twórcy"),
     ("quit", "Wyjście"),
 )
-MENU_LOGO_RECT = pygame.Rect(54, 27, 516, 165)
+MENU_LOGO_RECT = pygame.Rect(66, 54, 420, 161)
 MENU_BUTTON_RECTS = tuple(
-    pygame.Rect(64, 218 + index * 56, 496, 47)
+    pygame.Rect(66, 241 + index * 52, 408, 43)
     for index in range(len(MENU_ITEMS))
 )
 # Ekran wyboru poziomu: siatka desek z medalem, rekordem czasu i zbiorami.
@@ -93,8 +93,8 @@ def format_coins(amount: int) -> str:
     return f"{amount} {suffix}"
 
 
-MENU_FOOTER_RECT = pygame.Rect(64, 630, 496, 52)
-MENU_HERO_RECTS = (pygame.Rect(656, 354, 256, 264), pygame.Rect(932, 354, 256, 264))
+MENU_FOOTER_RECT = pygame.Rect(66, 641, 408, 38)
+MENU_HERO_RECTS = (pygame.Rect(798, 531, 200, 113), pygame.Rect(1012, 531, 200, 113))
 CREDITS_PANEL_RECT = pygame.Rect(WIDTH // 2 - 420, 52, 840, 616)
 CREDITS_BACK_RECT = pygame.Rect(WIDTH // 2 - 150, 592, 300, 52)
 OPTIONS_PANEL_RECT = pygame.Rect(WIDTH // 2 - 360, 142, 720, 486)

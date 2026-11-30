@@ -460,8 +460,7 @@ class GameSessionDrawMixin:
             surface.blit(txt, (int(popup.x - cam_x - txt.get_width()/2),
                                int(popup.y - rise - cam_y - txt.get_height() + 4)))
 
-        # ciepłe światło + winieta klimatyczna
-        surface.blit(self.app.warmth, (0, 0))
+        # Winieta domyka kadr, zachowując paletę danej lokacji.
         surface.blit(self.app.vignette, (0, 0))
 
         # Ostatnie serce: brzegi kadru pulsują czerwienią w rytmie bicia serca.

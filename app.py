@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import asyncio
-import random
 
 import pygame
 
@@ -29,7 +28,7 @@ from ui_layout import (
     GAMEOVER_BACK_RECT, GAMEOVER_RETRY_RECT, NEW_GAME_CONFIRM_RECT, NEW_GAME_NO_RECT,
     NEW_GAME_YES_RECT, OPTIONS_VOLUME_TRACK,
 )
-from graphics import build_menu_background, build_vignette, build_warmth
+from graphics import build_menu_background, build_vignette
 from save_io import load_save_result, sanitize_upgrades, write_save
 from game_assets import Assets
 from game_session import GameSession
@@ -93,9 +92,6 @@ class App(AppMenusMixin):
         self.pause_shade.set_alpha(189)
         self.menu_selected = 1 if self.resume_data() is not None else 0
         self.vignette = build_vignette(WIDTH, HEIGHT)
-        self.warmth = build_warmth(WIDTH, HEIGHT)
-        self.tumble_x = -120.0
-        self.tumble_rot = 0.0
         self.state = "title"
         self.game: GameSession | None = None
         self.paused = False
@@ -265,30 +261,24 @@ class App(AppMenusMixin):
                        shortcut=None, align_left=False, surface=None):
         surface = self.screen if surface is None else surface
         selected = selected and enabled
-        fill = (226, 167, 78) if primary else (74, 48, 32) if selected else (49, 34, 27)
-        edge = ACCENT if primary or selected else BORDER
-        color = (47, 27, 16) if primary else PAPER if enabled else UI_MUTED
-        draw_panel(surface, rect, fill, edge, radius=10)
+        fill = (222, 161, 87) if primary else (77, 47, 35) if selected else (48, 33, 31)
+        edge = (255, 220, 153) if primary else ACCENT if selected else BORDER
+        color = (36, 18, 13) if primary else PAPER if enabled else UI_MUTED
+        draw_panel(surface, rect, fill, edge, radius=7)
         if selected:
-            pygame.draw.rect(surface, ACCENT, rect, 2, border_radius=10)
+            pygame.draw.rect(surface, edge, rect, 2, border_radius=7)
         label_width = rect.width - 30
         if shortcut:
             chip = self.outline_text("tiny", shortcut, color, 0)
             bounds = chip.get_rect(midright=(rect.right - 14, rect.centery)).inflate(14, 8)
-            draw_panel(surface, bounds, (178, 122, 59) if primary else (36, 24, 20),
-                       edge, radius=6, shadow=False)
+            chip_fill = (190, 132, 67) if primary else (34, 24, 24)
+            chip_edge = (146, 89, 45) if primary else BORDER
+            draw_panel(surface, bounds, chip_fill, chip_edge, radius=5, shadow=False)
             surface.blit(chip, chip.get_rect(center=bounds.center))
             label_width = bounds.left - rect.left - 30
         text = self.fitted_text("small", label, color, label_width)
         anchor = text.get_rect(midleft=(rect.left + 15, rect.centery)) if shortcut or align_left else text.get_rect(center=rect.center)
         surface.blit(text, anchor)
-
-    def update_tumbleweed(self, dt: float):
-        """Tumbleweed toczący się przez ekran tytułowy."""
-        self.tumble_x += dt * 235
-        self.tumble_rot += dt * 8.0
-        if self.tumble_x > WIDTH + 90:
-            self.tumble_x = random.uniform(-420, -100)
 
     def toggle_mute(self):
         muted = self.sounds.toggle()
@@ -774,9 +764,6 @@ class App(AppMenusMixin):
                     self.exit_confirmation = False
             if not self.exit_confirmation:
                 self.advance_game(dt, now)
-            if self.state in ("title", "options", "credits", "levels"):
-                self.update_tumbleweed(dt)
-
             game_suspended = self.paused and (
                 self.state == "game"
                 or (self.state == "options" and self.options_return_state == "game")

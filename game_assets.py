@@ -252,7 +252,9 @@ class Assets:
         # Ciemne (nocne) tła przyciemniają teren, by nie świecił na ekranie.
         bright = clamp(0.62 + lum * 0.55, 0.72, 1.0)
         peak = max(1, max(avg))
-        hue = tuple(0.82 + 0.18 * (c / peak) for c in avg)
+        hue = tuple(0.68 + 0.32 * (c / peak) for c in avg)
+        if not theme.get("bg_file") and theme.get("bg") in ("bg_night", "bg_shaft"):
+            hue = tuple(channel * light for channel, light in zip(hue, (0.82, 0.92, 1.0)))
         cached = tuple(int(clamp(b * bright * h, 0, 255)) for b, h in zip(base, hue))
         self.scaled_cache[key] = cached
         return cached
@@ -885,7 +887,7 @@ class Assets:
                 out.fill((*tint, 255), special_flags=pygame.BLEND_RGBA_MULT)
         else:
             def factor(d: float) -> float:
-                return max(0.62, 1.0 - 0.07 * d)
+                return max(0.51, 0.51 + 0.49 * (0.76 ** d))
 
             h = out.get_height()
             for y in range(h):
