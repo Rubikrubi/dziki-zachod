@@ -162,6 +162,9 @@ Ostateczne sprawdzenie, testy na urządzeniu oraz publikację wykonał autor rep
 👤 Autor
 Rubikrubi — github.com/Rubikrubi
 
-📄 Licencja
-Projekt do użytku osobistego i edukacyjnego
+## Licencja
+
+Oryginalny kod i materiały projektu są udostępniane na [licencji MIT](LICENSE).
+
+Materiały osób trzecich podlegają własnym licencjom. Informacje o utworze Shane’a Iversa są w sekcji [Muzyka w grze](#muzyka-w-grze), a licencje czcionek w katalogu [assets/fonts](assets/fonts/).
 
