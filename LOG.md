@@ -1,0 +1,32 @@
+# Nocna budowa: Dziki Zachód, poziomy 33–60
+
+Gałąź: `night-build-60-poziomow`. Wersja bazowa: `f6d50bc75de7699eca58905c3ab9bc33a6bf33fb`.
+
+## Audyt i decyzje
+
+1. **Stan bazowy: 32 poziomy.** `levels.py` podmienia pierwsze 10 na pliki kampanii, a następnie dodaje plansze z `custom_levels/` według nazw. Dodałem wyłącznie nowe pliki JSON w formacie 1, numerowane 33–60. Żaden stary plik mapy nie został nadpisany.
+2. **Fizyka bez zmian.** Kafle 64 px, bieg 270 px/s, skok zaczyna się od −720 px/s, wybicie sprężyną od −980 px/s. Grawitacja to 900 px/s², z dodatkowym 700 px/s² przy opadaniu. Pomiar na równej podłodze przy rozpędzeniu i trzymaniu skoku: 288 px w górę, 410 px w bok, 1,517 s do lądowania na tej samej wysokości. Przytrzymanie skoku, zawis, kolizje narożników i platformy ruchome mają wpływ na faktyczny zasięg, dlatego skoków nie zatwierdzałem samym wzorem. Świadectwo przejścia wykorzystuje wejścia gracza i zwykłą sesję z włączonymi kolizjami, walką i punktacją.
+3. **Układ.** Każda plansza ma dolny szlak do przeprawy, górne lądowiska, punkty kontrolne i flagę. Dwa odcinki dają czas przejścia ponad minutę bez sztucznego zatrzymywania gracza. Po pierwszych próbach skróciłem trudne podejścia i dodałem krótkie półki ułatwiające wyjście z szybu. Pod niebezpiecznymi szczelinami jest istniejąca obsługa obrażeń i powrotu do punktu kontrolnego. Dodałem drogowskazy: na dole idź w lewo, po drabinie obierz górny szlak w prawo. Wskaźnik mety nadal mierzy odległość poziomą, więc na dolnym szlaku kieruj się znakami.
+4. **Różnorodność i trudność.** 14 motywów po dwa wystąpienia, 28 oddzielnych teł i palet. Wszystkie mapy mają co najmniej trzy działające rodzaje platform i dwa typy wroga. Półki, ruchome podesty, drabiny, sprężyny, wąskie lądowiska i rozpadliny są rozstawione w różnych sekwencjach. Nie dodawałem mechanik czasowych, śliskości, pękających podestów ani nowych przeciwników. Poziomy 41–50 i 51–60 mają dłuższe rozpadliny i mniej marginesu na lądowaniu; najwyższa grupa ma też więcej przeciwników i wyższe mnożniki ich prędkości.
+5. **Skarby i medale.** Moneta daje 10 pkt; klejnot co najmniej 50 pkt, zależnie od monet; gwiazda szeryfa 100 pkt i istniejące 8 s ochrony. Serca, skrzynie i bloki monet działają po staremu. Każda nowa mapa ma sprawdzony dodatkowy skarb na górnej półce. Złoty medal na dłuższych mapach byłby poza zasięgiem zwykłej trasy przy starym limicie, więc dodałem boczne przeprawy z drabiną. Każdą z nich sprawdziłem do złotego medalu bez zmiany zasad.
+6. **Brak zmian w silniku.** Nie zmieniałem sterowania, balansu globalnego, fizyki, menu, rozdzielczości, zapisu ani zależności gry. Menu nadal odblokowuje plansze zgodnie z postępem; do szybkiego testu dowolnej planszy można użyć `python main.py --level 60`. Zmiany są tylko na gałęzi nocnej, bez scalania z `main`.
+
+## Testy i ograniczenia
+
+- **Pełny zestaw na gałęzi nocnej:** 254 testy i 99 podtestów zaliczone (Python 3.12.16, pygame-ce 2.5.8, SDL bez okna).
+
+- **28/28 nowych plansz:** prawidłowy format, start/meta/checkpointy, przeciwnicy nie osadzeni w ścianach, przejście z walką, dodatkowy skarb i ponad 7 200 kroków symulacji SDL na planszę. Gra rysowała klatkę co sekundę symulacji. Podstawowe trasy zajęły **78–96 s**, alternatywne do złota **29–49 s**. Czasy są z automatycznej gry na ustawieniu Normalny, nie z pomiaru u ludzi.
+- **Przed zmianami:** istniejący zestaw przeszedł: 196 testów i 71 podtestów. Oryginalne 32 pliki plansz oraz ich kod ładowania są bez zmian. Na nowej gałęzi 160 testów niezwiązanych z planerem tras przeszło (99 podtestów). Dotychczasowy planer zostawiłem dla wszystkich starych map; nocna trasa najpierw odchodzi od mety, dlatego nową paczkę sprawdza osobny test rzeczywistymi wejściami zamiast powtarzać szukanie tą heurystyką. Próbne wyszukanie trasy starym planerem na poziomie 33 także zakończyło się pomyślnie, lecz trwało ponad 5 minut dla jednej mapy.
+- **Uruchomienie:** rzeczywiste `python main.py` pozostało uruchomione do kontrolowanego limitu czasu w SDL bez okna. W trybie SDL tak samo uruchamia się `python main.py --level 60`. Sprawdziłem wybór 1–60 i uruchomienie poziomu 60 przez istniejące menu na tymczasowym profilu. Na tymczasowym zapisie sprawdziłem też przejścia 32 → 33, 59 → 60 i ekran zakończenia po 60. Nie wykonywałem osobnego testu na fizycznym komputerze z Windows.
+- **Do ewentualnego dostrojenia:** czasy pierwszych przejść i dobór trudności na podstawie prób z ludźmi, szczególnie na planszach 51–60. Nie jest to brakujący poziom ani niezaliczony test.
+
+## Odtworzenie
+
+```sh
+python -m pip install -r requirements.txt
+python main.py
+python main.py --level 60
+python -m pytest -q tests/test_night_levels.py
+```
+
+[Lista 1–60](POZIOMY.md) · [Zrzut 33](screenshots/night-build/poziom-33.jpg) · [Zrzut 45](screenshots/night-build/poziom-45.jpg) · [Zrzut 60](screenshots/night-build/poziom-60.jpg)

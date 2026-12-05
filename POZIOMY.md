@@ -1,0 +1,68 @@
+# Dziki Zachód: 60 plansz
+
+Lista zgodna z kolejnością ładowania przez grę. Trudność opisuje układ mapy, nie zmienia ustawienia gry.
+Dla poziomów 1–32 kategorie są orientacyjne. Serce wpisano jako nagrodę pomocniczą, nie jako skarb liczący się do kompletu.
+Ostatnia kolumna to czas w symulacji na ustawieniu **Normalny** (z walką). Skróty mierzyłem osobno; to nie wyniki z testów z graczami.
+
+| Nr | Poziom | Tło | Wrogowie | Skarby i nagrody | Trudność | Test standard / skrót |
+|---:|---|---|---|---|---|---:|
+| 1 | Pustynny Kanion | [kanion](assets/bg_canyon.png) | bandyta ×2 | moneta ×25, klejnot ×1, serce ×1, skrzynia ×1, blok monet ×1 | łatwy | — |
+| 2 | Miasteczko Duchów | [miasteczko](assets/bg_town.png) | bandyta ×3 | moneta ×27, klejnot ×1, serce ×1, skrzynia ×2 | łatwy | — |
+| 3 | Złota Kopalnia | [kopalnia](assets/bg_mine.png) | skorpion ×3, bandyta ×1 | moneta ×16, klejnot ×1, serce ×1, skrzynia ×2, blok monet ×2 | łatwy | — |
+| 4 | Nocna Przeprawa | [noc](assets/bg_night.png) | wojownik ×2, rewolwerowiec ×1 | moneta ×24, klejnot ×1, gwiazda szeryfa ×1, serce ×1, skrzynia ×1, blok monet ×1 | średni | — |
+| 5 | Wąwóz Grzechotnika | [wąwóz](assets/bg_gorge.png) | sęp ×2, skorpion ×5 | moneta ×28, serce ×1, skrzynia ×1, blok monet ×2 | średni | — |
+| 6 | Napad na Bank | [bank](assets/bg_bank.png) | bandyta ×3 | moneta ×26, serce ×2, skrzynia ×1, skarbiec ×1 | średni | — |
+| 7 | Szyb Diabła | [szyb](assets/bg_shaft.png) | bandyta ×1, skorpion ×3, rewolwerowiec ×1 | moneta ×17, klejnot ×1, serce ×1, skrzynia ×2, blok monet ×1 | średni | — |
+| 8 | Prerie o Zmierzchu | [preria](assets/bg_prairie.png) | sęp ×2, bandyta ×1, wojownik ×3 | moneta ×27, serce ×1, skrzynia ×1, blok monet ×3 | średni | — |
+| 9 | Twierdza Bandytów | [fort](assets/bg_fortress.png) | bandyta ×5, wojownik ×1, skorpion ×1, rewolwerowiec ×1 | moneta ×7, gwiazda szeryfa ×1, serce ×1, skrzynia ×1, blok monet ×2 | trudny | — |
+| 10 | Ostatni Pojedynek | [arena pojedynku](assets/bg_duel.png) | bandyta ×1, skorpion ×1, Grizzly ×1 | moneta ×5, serce ×1, blok monet ×1 | trudny | — |
+| 11 | Gorączka Złota | [kanion](assets/custom/11_goraczka_zlota/background_fa19e409f9386808.png) | skorpion ×1, bandyta ×1, wojownik ×1 | moneta ×23, klejnot ×1, serce ×2, skrzynia ×1, blok monet ×1 | średni | — |
+| 12 | Śnieżna Przełęcz | [kanion](assets/custom/12_sniezna_przelecz/background_5ee5b8b9dbec679b.png) | sęp ×2, skorpion ×2, wojownik ×1, bandyta ×1 | moneta ×21, klejnot ×1, gwiazda szeryfa ×1, serce ×3, skrzynia ×1 | średni | — |
+| 13 | Obóz Drwali | [kanion](assets/custom/13_oboz_drwali/background_b56ec195b494b261.png) | wojownik ×1, bandyta ×2, skorpion ×1 | moneta ×20, klejnot ×1, serce ×2, skrzynia ×1, blok monet ×1 | średni | — |
+| 14 | Linia Telegraficzna | [kanion](assets/custom/14_linia_telegraficzna/background_7baa7a5217012188.png) | sęp ×1, bandyta ×3, wojownik ×1 | moneta ×18, klejnot ×1, gwiazda szeryfa ×1, serce ×2, skrzynia ×1 | średni | — |
+| 15 | Arena Rodeo | [kanion](assets/custom/15_arena_rodeo/background_e5d0ae79e844df27.png) | wojownik ×1, bandyta ×1, skorpion ×1, rewolwerowiec ×1 | moneta ×16, klejnot ×1, gwiazda szeryfa ×1, serce ×2, skrzynia ×1, blok monet ×1 | trudny | — |
+| 16 | Cmentarz Pustyni | [kanion](assets/custom/16_cmentarz_pustyni/background_96d4679a1ddd222f.png) | sęp ×2, skorpion ×3, wojownik ×1, bandyta ×1 | moneta ×19, klejnot ×1, gwiazda szeryfa ×1, serce ×2, skrzynia ×1 | średni | — |
+| 17 | Jaskinia Banitów | [kanion](assets/custom/17_jaskinia_banitow/background_2d6234c25043a933.png) | skorpion ×2, bandyta ×2 | moneta ×21, klejnot ×1, serce ×2, skrzynia ×1 | średni | — |
+| 18 | Szlak Solnych Równin | [kanion](assets/custom/18_szlak_solnych_rowni/background_63b4c1a2952c9a94.png) | sęp ×1, skorpion ×1, bandyta ×3, wojownik ×2 | moneta ×26, klejnot ×1, gwiazda szeryfa ×1, serce ×1, skrzynia ×1 | średni | — |
+| 19 | Kuźnia Czarnego Miasta | [kanion](assets/custom/19_kuznia_czarnego_miasta/background.png) | wojownik ×1, skorpion ×1, rewolwerowiec ×1, bandyta ×1 | moneta ×21, klejnot ×1, gwiazda szeryfa ×1, serce ×1, skrzynia ×1, blok monet ×1 | trudny | — |
+| 20 | Przystań Parowca | [kanion](assets/custom/20_przystan_parowca/background.png) | wojownik ×1, bandyta ×2, Grizzly ×1 | moneta ×17, klejnot ×1, gwiazda szeryfa ×1, serce ×2, skrzynia ×1 | średni | — |
+| 21 | Kanion Czaszki | [kanion](assets/bg_canyon.png) | sęp ×2, wojownik ×1, bandyta ×2, skorpion ×1, Grizzly ×1 | moneta ×19, klejnot ×1, gwiazda szeryfa ×1, serce ×2, skrzynia ×1 | średni | — |
+| 22 | Grota Cieni | [kopalnia](assets/bg_mine.png) | sęp ×1, bandyta ×2, wojownik ×1, skorpion ×1 | moneta ×23, klejnot ×1, gwiazda szeryfa ×1, serce ×2, skrzynia ×2 | trudny | — |
+| 23 | Zapomniany Szyb | [kanion](assets/bg_canyon.png) | wojownik ×1, skorpion ×1, bandyta ×2, Grizzly ×1 | moneta ×24, klejnot ×1, gwiazda szeryfa ×1, serce ×2, skrzynia ×1 | trudny | — |
+| 24 | Koński Szlak | [preria](assets/bg_prairie.png) | sęp ×1, bandyta ×2, skorpion ×1, wojownik ×1 | moneta ×20, klejnot ×1, gwiazda szeryfa ×1, serce ×2, skrzynia ×2 | średni | — |
+| 25 | Złota Dolina | [kopalnia](assets/bg_mine.png) | sęp ×1, skorpion ×2, bandyta ×2 | moneta ×24, klejnot ×2, gwiazda szeryfa ×1, serce ×1, skrzynia ×2 | średni | — |
+| 26 | Dolina Sępów | [wąwóz](assets/bg_gorge.png) | sęp ×3, wojownik ×1, skorpion ×2, bandyta ×1 | moneta ×21, klejnot ×1, gwiazda szeryfa ×1, serce ×2, skrzynia ×1 | trudny | — |
+| 27 | Przełęcz Mostów | [szyb](assets/bg_shaft.png) | wojownik ×1, bandyta ×3 | moneta ×25, klejnot ×1, gwiazda szeryfa ×1, serce ×2, skrzynia ×1 | trudny | — |
+| 28 | Nocny Napad | [noc](assets/bg_night.png) | sęp ×1, skorpion ×1, rewolwerowiec ×1, bandyta ×2 | moneta ×21, klejnot ×2, gwiazda szeryfa ×1, serce ×1, skrzynia ×1, blok monet ×1 | trudny | — |
+| 29 | Piekielna Dolina | [noc](assets/bg_night.png) | sęp ×3, wojownik ×1, bandyta ×1, skorpion ×1, rewolwerowiec ×1 | moneta ×23, klejnot ×9, gwiazda szeryfa ×1, serce ×2, skrzynia ×3 | trudny | — |
+| 30 | Most nad Przepaścią | [wąwóz](assets/bg_gorge.png) | sęp ×2, skorpion ×1, bandyta ×2, wojownik ×1 | moneta ×30, klejnot ×1, gwiazda szeryfa ×1, serce ×2, skrzynia ×1 | trudny | — |
+| 31 | Ostatni Bastion | [arena pojedynku](assets/bg_duel.png) | sęp ×1, rewolwerowiec ×1, bandyta ×1, Grizzly ×1 | moneta ×24, klejnot ×2, gwiazda szeryfa ×1, serce ×4, skrzynia ×1 | bardzo trudny | — |
+| 32 | Końcowy Taniec | [fort](assets/bg_fortress.png) | sęp ×1, rewolwerowiec ×2, bandyta ×2, skorpion ×1 | moneta ×23, klejnot ×1, gwiazda szeryfa ×1, serce ×2, skrzynia ×2 | bardzo trudny | — |
+| 33 | Mglisty Las | [las](assets/night_levels/33.png) | bandyta ×2, rewolwerowiec ×2, sęp ×1, skorpion ×2 | moneta ×25, klejnot ×6, gwiazda szeryfa ×2, serce ×8, skrzynia ×1 | średni | 79,62 / 46,98 s |
+| 34 | Echa pod Modrą Skałą | [jaskinia](assets/night_levels/34.png) | sęp ×1, wojownik ×2, bandyta ×2, skorpion ×2 | moneta ×26, klejnot ×5, gwiazda szeryfa ×2, serce ×10, skrzynia ×1 | średni | 86,58 / 45,88 s |
+| 35 | Ruchome Wydmy | [pustynia](assets/night_levels/35.png) | sęp ×1, wojownik ×1, bandyta ×2, rewolwerowiec ×1, skorpion ×2 | moneta ×26, klejnot ×7, gwiazda szeryfa ×4, serce ×8 | średni | 79,33 / 40,17 s |
+| 36 | Śnieżny Gościniec | [śnieg](assets/night_levels/36.png) | sęp ×1, bandyta ×2, rewolwerowiec ×2, skorpion ×2 | moneta ×25, klejnot ×6, gwiazda szeryfa ×3, serce ×11, skrzynia ×1, blok monet ×1 | średni | 79,63 / 46,17 s |
+| 37 | Ostatni Tramwaj | [miasto](assets/night_levels/37.png) | sęp ×1, wojownik ×2, bandyta ×2, skorpion ×2 | moneta ×26, klejnot ×6, gwiazda szeryfa ×2, serce ×8, skrzynia ×1 | średni | 78,54 / 47,94 s |
+| 38 | Żar pod Siodłem | [lawa](assets/night_levels/38.png) | rewolwerowiec ×1, skorpion ×3, bandyta ×2, wojownik ×1 | moneta ×26, klejnot ×6, gwiazda szeryfa ×4, serce ×10 | średni | 78,5 / 45,74 s |
+| 39 | Topiel Zegarmistrza | [podwodny](assets/night_levels/39.png) | bandyta ×3, skorpion ×3, sęp ×1 | moneta ×24, klejnot ×7, gwiazda szeryfa ×2, serce ×8, skrzynia ×1 | średni | 79,47 / 29,22 s |
+| 40 | Mosty ponad Chmurami | [chmury](assets/night_levels/40.png) | skorpion ×3, sęp ×1, bandyta ×2, rewolwerowiec ×1 | moneta ×27, klejnot ×6, gwiazda szeryfa ×3, serce ×11, skrzynia ×1, blok monet ×1 | średni | 78,7 / 46,77 s |
+| 41 | Bramy Zapomnianego Fortu | [ruiny](assets/night_levels/41.png) | bandyta ×2, wojownik ×2, skorpion ×3 | moneta ×26, klejnot ×6, gwiazda szeryfa ×3, serce ×8 | trudny | 78,94 / 47,78 s |
+| 42 | Serce Fabryki | [fabryka](assets/night_levels/42.png) | sęp ×2, bandyta ×3, skorpion ×2 | moneta ×25, klejnot ×6, gwiazda szeryfa ×3, serce ×10, skrzynia ×1 | trudny | 78,93 / 45,9 s |
+| 43 | Trzęsawisko Martwych Wierzb | [bagno](assets/night_levels/43.png) | skorpion ×2, sęp ×1, rewolwerowiec ×2, bandyta ×2 | moneta ×25, klejnot ×6, gwiazda szeryfa ×3, serce ×8, skrzynia ×1 | trudny | 79,45 / 45,98 s |
+| 44 | Błękitna Szczelina | [lodowiec](assets/night_levels/44.png) | skorpion ×4, bandyta ×2, wojownik ×1 | moneta ×27, klejnot ×6, gwiazda szeryfa ×4, serce ×11, blok monet ×1 | trudny | 78,42 / 44,34 s |
+| 45 | Twierdza Czarnego Kurka | [zamek](assets/night_levels/45.png) | rewolwerowiec ×2, skorpion ×2, sęp ×3 | moneta ×25, klejnot ×7, gwiazda szeryfa ×2, serce ×8, skrzynia ×1 | trudny | 79,54 / 47,48 s |
+| 46 | Gwiezdna Poczta | [kosmos](assets/night_levels/46.png) | wojownik ×1, sęp ×2, rewolwerowiec ×2, bandyta ×2 | moneta ×27, klejnot ×5, gwiazda szeryfa ×3, serce ×10, skrzynia ×1 | trudny | 79,82 / 45,85 s |
+| 47 | Korony Sekwoi | [las](assets/night_levels/47.png) | bandyta ×2, rewolwerowiec ×3, sęp ×2 | moneta ×25, klejnot ×7, gwiazda szeryfa ×4, serce ×8 | trudny | 79,76 / 47,66 s |
+| 48 | Grota Żelaznych Dzwonów | [jaskinia](assets/night_levels/48.png) | sęp ×1, bandyta ×2, wojownik ×4 | moneta ×25, klejnot ×7, gwiazda szeryfa ×3, serce ×11, skrzynia ×1, blok monet ×1 | trudny | 79,3 / 38,11 s |
+| 49 | Czerwone Słońce nad Saltillo | [pustynia](assets/night_levels/49.png) | sęp ×2, rewolwerowiec ×2, bandyta ×1, wojownik ×2 | moneta ×27, klejnot ×7, gwiazda szeryfa ×2, serce ×8, skrzynia ×1 | trudny | 79,8 / 47,08 s |
+| 50 | Zawieja nad Północnym Torem | [śnieg](assets/night_levels/50.png) | rewolwerowiec ×4, bandyta ×2, sęp ×1 | moneta ×27, klejnot ×5, gwiazda szeryfa ×4, serce ×10 | trudny | 79,53 / 47,24 s |
+| 51 | Godzina Wilka | [miasto](assets/night_levels/51.png) | sęp ×2, bandyta ×4, wojownik ×3 | moneta ×26, klejnot ×8, gwiazda szeryfa ×3, serce ×7, skrzynia ×1 | bardzo trudny | 79,36 / 47,54 s |
+| 52 | Kuźnia pod Wulkanem | [lawa](assets/night_levels/52.png) | skorpion ×4, wojownik ×2, bandyta ×1, rewolwerowiec ×2 | moneta ×28, klejnot ×6, gwiazda szeryfa ×3, serce ×10, skrzynia ×1, blok monet ×1 | bardzo trudny | 80,58 / 48,49 s |
+| 53 | Zatopiona Strażnica | [podwodny](assets/night_levels/53.png) | sęp ×2, bandyta ×5, skorpion ×2 | moneta ×28, klejnot ×6, gwiazda szeryfa ×3, serce ×7 | bardzo trudny | 89,59 / 39,34 s |
+| 54 | Na Krawędzi Burzy | [chmury](assets/night_levels/54.png) | sęp ×2, rewolwerowiec ×2, skorpion ×3, bandyta ×2 | moneta ×26, klejnot ×6, gwiazda szeryfa ×2, serce ×9, skrzynia ×1 | bardzo trudny | 79,53 / 46,58 s |
+| 55 | Labirynt Złamanych Filarów | [ruiny](assets/night_levels/55.png) | bandyta ×3, skorpion ×4, wojownik ×2 | moneta ×27, klejnot ×7, gwiazda szeryfa ×3, serce ×7, skrzynia ×1 | bardzo trudny | 80,3 / 46,91 s |
+| 56 | Prasa o Północy | [fabryka](assets/night_levels/56.png) | sęp ×1, bandyta ×4, skorpion ×4 | moneta ×25, klejnot ×6, gwiazda szeryfa ×4, serce ×10, blok monet ×1 | bardzo trudny | 79,12 / 46,17 s |
+| 57 | Bagno Błędnych Ogni | [bagno](assets/night_levels/57.png) | skorpion ×2, bandyta ×4, sęp ×2, rewolwerowiec ×1 | moneta ×27, klejnot ×8, gwiazda szeryfa ×2, serce ×7, skrzynia ×1 | bardzo trudny | 95,87 / 45,49 s |
+| 58 | Lodowe Gardło | [lodowiec](assets/night_levels/58.png) | skorpion ×5, wojownik ×2, bandyta ×2 | moneta ×26, klejnot ×5, gwiazda szeryfa ×3, serce ×9, skrzynia ×1 | bardzo trudny | 78,97 / 45,98 s |
+| 59 | Zamek bez Bramy | [zamek](assets/night_levels/59.png) | sęp ×4, rewolwerowiec ×1, skorpion ×2, bandyta ×2 | moneta ×26, klejnot ×6, gwiazda szeryfa ×4, serce ×7 | bardzo trudny | 79,45 / 48,53 s |
+| 60 | Ostatni Świt nad Prerią | [kosmos](assets/night_levels/60.png) | sęp ×2, skorpion ×2, bandyta ×2, rewolwerowiec ×1, wojownik ×2 | moneta ×27, klejnot ×7, gwiazda szeryfa ×3, serce ×10, skrzynia ×1, blok monet ×1 | bardzo trudny | 79,09 / 45,9 s |

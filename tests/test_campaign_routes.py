@@ -12,7 +12,11 @@ from save_io import sanitize_checkpoint
 from tuning import BANK_VAULT_COINS, BANK_VAULT_SCORE
 
 
-CAMPAIGN = [(index, level) for index, level in enumerate(LEVELS) if level.get("layout_version")]
+# Dotychczasowe mapy pozostają w analizie grafowej. Dwukierunkowe plansze
+# nocne sprawdza osobny test, odtwarzając pełną trasę z włączoną walką;
+# heurystyka grafu zakłada ruch w stronę mety, a tu najpierw trzeba się oddalić.
+CAMPAIGN = [(index, level) for index, level in enumerate(LEVELS)
+            if level.get("layout_version") and not level.get("night")]
 
 
 @pytest.fixture(scope="module")
