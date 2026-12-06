@@ -30,3 +30,11 @@ python -m pytest -q tests/test_night_levels.py
 ```
 
 [Lista 1–60](POZIOMY.md) · [Zrzut 33](screenshots/night-build/poziom-33.jpg) · [Zrzut 45](screenshots/night-build/poziom-45.jpg) · [Zrzut 60](screenshots/night-build/poziom-60.jpg)
+
+## Dopracowanie teł 33–60
+
+- Każda z 28 plansz otrzymała osobną, wygenerowaną ilustrację (1376 × 768 px). Odniesieniem były malowane tła wcześniejszych plansz: ciepłe światło, faktura drewna i skał, miękkie plany w oddali. Motyw wynika z nazwy, np. zegar w Topieli Zegarmistrza, chorągiewka w Twierdzy Czarnego Kurka i wiatrak na prerii ostatniego poziomu.
+- Nowe panoramy zastępują geometryczne tła i nie zawierają niebieskich pionowych pasów. Gra nadal używa dotychczasowego przewijania i lustrzanego łączenia panoram; test sprawdza całą wysokość obu łączeń oraz rzeczywiste wczytanie ilustracji bez użycia tła zastępczego.
+- Tła zapisano w JPEG, żeby ograniczyć rozmiar gry. W plikach plansz zmieniono wyłącznie ścieżki do teł. Układy, fizyka, menu, zapis oraz tła poziomów 1–32 pozostały bez zmian. Poprzednie pliki PNG poziomów 33–60 zachowano, ale plansze ich już nie używają.
+- [Galeria wszystkich 28 teł](screenshots/night-build/tla-33-60.jpg) · [Kadr z poziomu 33](screenshots/night-build/poziom-33.jpg) · [Kadr z poziomu 45](screenshots/night-build/poziom-45.jpg) · [Kadr z poziomu 60](screenshots/night-build/poziom-60.jpg)
+- Po zmianie: 282 testy i 99 podtestów zaliczone w SDL bez okna. Test tras i renderowania przeszedł dla wszystkich 28 plansz. Osobno uruchomiono `python main.py --level 33` i `python main.py --level 60`.

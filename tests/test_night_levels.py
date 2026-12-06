@@ -55,6 +55,28 @@ def test_night_pack_numbering_names_and_backgrounds():
 
 
 @pytest.mark.parametrize("number", NEW)
+def test_night_painted_background_loads_and_scrolls_without_seams(night_app, number):
+    theme = LEVELS[number - 1]["theme"]
+    filename = BASE / theme["bg_file"]
+    assert filename.name == f"{number}.jpg"
+    original = pygame.image.load(filename).convert()
+    assert original.get_size() == (1376, 768)
+    background = night_app.assets.background_for(theme)
+    width, height = background.get_size()
+    expected = pygame.transform.smoothscale(original, (width, height))
+    assert pygame.image.tobytes(background, "RGB") == pygame.image.tobytes(expected, "RGB")
+    strip = night_app.assets.background_strip(theme)
+    assert strip.get_size() == (2 * width, height)
+
+    def column(x):
+        return pygame.image.tobytes(strip.subsurface((x, 0, 1, height)), "RGB")
+
+    # Oba łączenia: środek panoramy i powrót z końca na początek.
+    assert column(width - 1) == column(width)
+    assert column(2 * width - 1) == column(0)
+
+
+@pytest.mark.parametrize("number", NEW)
 def test_night_layout_and_route(night_app, number):
     i = number-1
     level = LEVELS[i]
