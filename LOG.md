@@ -38,3 +38,9 @@ python -m pytest -q tests/test_night_levels.py
 - Tła zapisano w JPEG, żeby ograniczyć rozmiar gry. W plikach plansz zmieniono wyłącznie ścieżki do teł. Układy, fizyka, menu, zapis oraz tła poziomów 1–32 pozostały bez zmian. Poprzednie pliki PNG poziomów 33–60 zachowano, ale plansze ich już nie używają.
 - [Galeria wszystkich 28 teł](screenshots/night-build/tla-33-60.jpg) · [Kadr z poziomu 33](screenshots/night-build/poziom-33.jpg) · [Kadr z poziomu 45](screenshots/night-build/poziom-45.jpg) · [Kadr z poziomu 60](screenshots/night-build/poziom-60.jpg)
 - Po zmianie: 282 testy i 99 podtestów zaliczone w SDL bez okna. Test tras i renderowania przeszedł dla wszystkich 28 plansz. Osobno uruchomiono `python main.py --level 33` i `python main.py --level 60`.
+
+## Usunięcie pionowych pasów
+
+Niebieskie pasy nie pochodziły z panoram. Gdy pułapka wodna znajdowała się nad kamerą lub w jej kadrze, rysowanie wody zamalowywało całe kolumny aż do dołu okna. Teraz woda ma tylko animowany grzbiet fali i krótką półprzezroczystą poświatę na wysokości pułapki. Pod spodem pozostaje istniejące tło. Kolizje, obrażenia i układy plansz są bez zmian.
+
+Dodano porównanie pikseli dla wszystkich 60 plansz oraz test przypadku, w którym pułapka jest nad ekranem. [Porównanie przed/po w Mglistym Lesie](screenshots/night-build/poziom-33-pasy-przed-po.jpg).

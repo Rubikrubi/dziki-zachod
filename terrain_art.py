@@ -27,27 +27,28 @@ from levels import TILE
 
 
 WATER_SHALLOW = (50, 117, 143)
-WATER_DEEP = (19, 43, 71)
 
 
 @lru_cache(maxsize=1)
-def _water_depth() -> pygame.Surface:
-    depth = pygame.Surface((TILE, 160))
-    shallow = pygame.Color(*WATER_SHALLOW)
-    deep = pygame.Color(*WATER_DEEP)
-    for y in range(depth.get_height()):
-        color = shallow.lerp(deep, (y / (depth.get_height() - 1)) ** 0.75)
-        pygame.draw.line(depth, color, (0, y), (depth.get_width() - 1, y))
-    return depth
+def _water_fade() -> pygame.Surface:
+    """Krótki, półprzezroczysty cień pod grzbietem fali."""
+    height = 16
+    water = pygame.Surface((TILE, height), pygame.SRCALPHA)
+    for y in range(height):
+        alpha = round(100 * (1 - y / (height - 1)) ** 1.6)
+        water.fill((*WATER_SHALLOW, alpha), (0, y, TILE, 1))
+    return water
 
 
 def draw_rapid(surface: pygame.Surface, hazard: pygame.Rect, cam_x: int, cam_y: int, now: int):
-    """Nurt przy krawędzi kolizji. Sąsiednie kafle mają wspólną fazę fali."""
+    """Zaznacz powierzchnię nurtu, pozostawiając widoczne tło pod nim."""
     world_x = hazard.centerx - TILE // 2
     x = world_x - cam_x
     y = hazard.top - cam_y - 4
+    fade = _water_fade()
+    fade_top = y + 9
     clip = surface.get_clip()
-    bottom = clip.bottom
+    bottom = min(hazard.bottom - cam_y, fade_top + fade.get_height())
     visible = clip.clip((x, y - 6, TILE, max(0, bottom - y + 6)))
     if not visible.width or not visible.height:
         return
@@ -60,24 +61,15 @@ def draw_rapid(surface: pygame.Surface, hazard: pygame.Rect, cam_x: int, cam_y: 
         crest.append((x + offset, y + round(wave)))
 
     surface.set_clip(visible)
-    depth_top = y + 12
-    pygame.draw.polygon(surface, WATER_SHALLOW, [*crest, (x + TILE, depth_top), (x, depth_top)])
-    depth = _water_depth()
-    surface.blit(depth, (x, depth_top))
-    deep_top = depth_top + depth.get_height()
-    if bottom > deep_top:
-        surface.fill(WATER_DEEP, (x, deep_top, TILE, bottom - deep_top))
-
-    pygame.draw.lines(surface, (30, 81, 110), False, [(px, py + 5) for px, py in crest], 3)
+    surface.blit(fade, (x, fade_top))
+    pygame.draw.lines(surface, WATER_SHALLOW, False, [(px, py + 4) for px, py in crest], 3)
     pygame.draw.lines(surface, (137, 210, 222), False, crest, 2)
-    for i, depth_px in enumerate((15, 28, 43, 62)):
+    for i, depth_px in enumerate((12, 17)):
         ripple_x = x + (world_x // 5 + i * 23 + int(t * (22 - i * 3))) % TILE
         width = 7 + (world_x // TILE * 3 + i * 7) % 14
         ripple_y = y + depth_px
         color = (119 - 14 * i, 198 - 22 * i, 216 - 19 * i)
         pygame.draw.line(surface, color, (ripple_x, ripple_y), (ripple_x + width, ripple_y))
-        if i < 2:
-            pygame.draw.circle(surface, (196, 233, 235), (ripple_x - 4, ripple_y + 2), 1)
     surface.set_clip(clip)
 
 S = 2                # nadpróbkowanie (rysujemy w 2x, skalujemy do TILE)
