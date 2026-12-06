@@ -14,7 +14,7 @@ from levels import LEVELS, TILE
 def axis_to(error):
     return math.copysign(min(1.0, .24 + abs(error)/90),error) if abs(error)>6 else 0.0
 
-def run_route(app,index,offset=0,style=0,*,draw=False,snapshot=None,shortcut=False):
+def run_route(app,index,offset=0,style=0,*,draw=False,snapshot=None,fast_run=False):
     random.seed(621+index)
     app.test_level=index
     game=GameSession(app,index)
@@ -24,7 +24,7 @@ def run_route(app,index,offset=0,style=0,*,draw=False,snapshot=None,shortcut=Fal
     lower=meta["lower_crossings"]
     sx, sy, kind=meta["upland_treasures"][0]
     secret=next(it for it in game.world.pickups if int(it.x)//TILE==sx and int(it.y)//TILE==sy)
-    climb_col,climb_dst=meta["gold_ladder"] if shortcut else (meta["upper_ladder"],13)
+    climb_col,climb_dst=meta["upper_ladder"],13
     ladder_x=(climb_col+.5)*TILE
     climb_y=climb_dst*TILE-208
     mode="lower"
@@ -33,7 +33,7 @@ def run_route(app,index,offset=0,style=0,*,draw=False,snapshot=None,shortcut=Fal
     trace=[]
     spring_pending=set()
     saved_picture=False
-    budget = 6300 if shortcut else 12000
+    budget = 13000
     for frame in range(1, budget+1):
         p=game.player
         x,y=p.rect.midbottom
@@ -51,7 +51,7 @@ def run_route(app,index,offset=0,style=0,*,draw=False,snapshot=None,shortcut=Fal
                 if abs(x-ladder_x)<25:
                     game.pad_hat_y=1
             else:
-                mode="upper" if shortcut else "bonus"
+                mode="upper" if fast_run else "bonus"
                 trace.append((mode,x,y))
         if mode=="bonus":
             if not secret.active:
@@ -64,10 +64,10 @@ def run_route(app,index,offset=0,style=0,*,draw=False,snapshot=None,shortcut=Fal
                     jump=True
 
         if mode in ("upper","lower"):
-            east=mode=="upper"
-            direction=1 if east else -1
+            high=mode=="upper"
+            direction=-1
             game.pad_axis_x=float(direction)
-            cuts=upper if east else lower
+            cuts=upper if high else lower
             # Reproject the westbound coordinates to an increasing axis.
             travel_x=direction*x
             def lips(c):
@@ -78,8 +78,8 @@ def run_route(app,index,offset=0,style=0,*,draw=False,snapshot=None,shortcut=Fal
                 source, land, src,dst,kind=cuts[target]
                 edge,far=lips(cuts[target])
                 gap=abs(source-land)
-                default=(10 if gap>=5 else (43 if dst<src else 27)) if east else (31 if dst<src else 23)
-                takeoff=edge-default+(offset if east else 0)
+                default=(10 if gap>=5 else (43 if dst<src else 27)) if high else (31 if dst<src else 23)
+                takeoff=edge-default+(offset if high else 0)
                 key=mode,target
                 from_ground=abs(y-src*TILE)<=4
                 if (kind=="S" and key not in spring_pending and not p.grounded and p.vel.y < -790
@@ -113,7 +113,7 @@ def run_route(app,index,offset=0,style=0,*,draw=False,snapshot=None,shortcut=Fal
         game.update(STEP,now)
         if draw and (frame%120==0 or frame==1):
             game.draw(app.screen,now)
-        if snapshot and not saved_picture and mode=="upper" and x>50*TILE and p.grounded:
+        if snapshot and not saved_picture and mode=="upper" and x<100*TILE and p.grounded:
             game.draw(app.screen,now)
             pygame.image.save(pygame.transform.smoothscale(app.screen,(880,495)),snapshot)
             saved_picture=True

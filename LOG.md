@@ -44,3 +44,11 @@ python -m pytest -q tests/test_night_levels.py
 Niebieskie pasy nie pochodziły z panoram. Gdy pułapka wodna znajdowała się nad kamerą lub w jej kadrze, rysowanie wody zamalowywało całe kolumny aż do dołu okna. Teraz woda ma tylko animowany grzbiet fali i krótką półprzezroczystą poświatę na wysokości pułapki. Pod spodem pozostaje istniejące tło. Kolizje, obrażenia i układy plansz są bez zmian.
 
 Dodano porównanie pikseli dla wszystkich 60 plansz oraz test przypadku, w którym pułapka jest nad ekranem. [Porównanie przed/po w Mglistym Lesie](screenshots/night-build/poziom-33-pasy-przed-po.jpg).
+
+## Pełna woda i trasa z prawej do lewej
+
+- Na wszystkich 60 planszach woda jest nieprzezroczysta, niebieska i falująca. Wypełnienie kończy się na dole kafla z wodą; nie zasłania panoramy poniżej. Kolizje i obrażenia pozostają bez zmian.
+- Przełożyłem dolny odcinek poziomów 33–60 na prawo, a górny odbiłem i połączyłem z dolnym drabiną w środku. W obu odcinkach droga do mety prowadzi w lewo. Przeniosłem razem z trasą przeciwników, skarby, punkty kontrolne i oznaczenia. Poszerzenie plansz z 156 do 305 pól pozwoliło zachować długość i przeszkody z obu części.
+- Dotychczasowy skrót znika, bo odcinki nie leżą już jeden nad drugim. Złoto wciąż da się zdobyć na każdej planszy zgodnie z istniejącą regułą zależną od szerokości mapy. Czasy po przebudowie są w [POZIOMY.md](POZIOMY.md).
+- Stary punkt kontrolny poziomu 33–60 nie pasuje do nowego układu. Istniejący mechanizm wersjonowania zapisu wznawia taką planszę od nowego startu bez utraty monet; nie zmienia formatu zapisu.
+- [Zobacz prawy start, kierunek mety i wodę na poziomie 33](screenshots/night-build/start-i-woda.jpg).

@@ -15,7 +15,7 @@ def test_water_draws_crest_but_never_a_column_below_the_hazard():
     for y in range(HEIGHT):
         image.fill((169, y % 255, 61), (0, y, image.get_width(), 1))
     original = image.copy()
-    hazard = pygame.Rect(TILE + 4, 100, TILE - 8, TILE - 26)
+    hazard = pygame.Rect(TILE + 4, TILE + 8, TILE - 8, TILE - 26)
     clip = image.get_clip()
     draw_rapid(image, hazard, 0, 0, now=725)
     assert image.get_clip() == clip
@@ -23,18 +23,33 @@ def test_water_draws_crest_but_never_a_column_below_the_hazard():
     assert pygame.image.tobytes(image.subsurface(crest), "RGB") != pygame.image.tobytes(
         original.subsurface(crest), "RGB"
     )
-    below = pygame.Rect(TILE, hazard.bottom, TILE, HEIGHT - hazard.bottom)
+    below = pygame.Rect(TILE, 2 * TILE, TILE, HEIGHT - 2 * TILE)
     assert pygame.image.tobytes(image.subsurface(below), "RGB") == pygame.image.tobytes(
         original.subsurface(below), "RGB"
     )
 
 
+def test_water_body_is_blue_and_opaque_against_distinct_backgrounds():
+    a = pygame.Surface((3 * TILE, HEIGHT))
+    b = a.copy()
+    a.fill((233, 178, 101))
+    b.fill((94, 58, 160))
+    hazard = pygame.Rect(TILE + 4, TILE + 8, TILE - 8, TILE - 26)
+    for surface in (a, b):
+        draw_rapid(surface, hazard, 0, 0, now=725)
+    for y in range(hazard.top + 10, 2 * TILE):
+        for x in range(TILE, 2 * TILE):
+            assert a.get_at((x, y)) == b.get_at((x, y))
+            red, green, blue, _ = a.get_at((x, y))
+            assert red < green < blue
+
+
 def test_above_screen_water_does_not_cover_the_camera():
     image = pygame.Surface((3 * TILE, HEIGHT))
     image.fill((185, 142, 94))
-    hazard = pygame.Rect(TILE + 4, 100, TILE - 8, TILE - 26)
+    hazard = pygame.Rect(TILE + 4, TILE + 8, TILE - 8, TILE - 26)
     original = pygame.image.tobytes(image, "RGB")
-    draw_rapid(image, hazard, 0, hazard.bottom + 5, now=725)
+    draw_rapid(image, hazard, 0, 2 * TILE + 5, now=725)
     assert pygame.image.tobytes(image, "RGB") == original
 
 
@@ -59,7 +74,7 @@ def test_game_keeps_panorama_below_water_on_each_affected_level(water_app, index
     world.draw(with_water, water_app.assets, cam_x, cam_y, now=1500)
     world.lava.clear()
     world.draw(without_water, water_app.assets, cam_x, cam_y, now=1500)
-    y = hazard.bottom - cam_y
+    y = (hazard.top // TILE + 1) * TILE - cam_y
     area = pygame.Rect(0, y, WIDTH, HEIGHT - y)
     assert pygame.image.tobytes(with_water.subsurface(area), "RGB") == pygame.image.tobytes(
         without_water.subsurface(area), "RGB"

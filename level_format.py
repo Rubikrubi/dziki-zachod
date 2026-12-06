@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 
-MIN_WIDTH, MAX_WIDTH = 20, 160
+MIN_WIDTH, MAX_WIDTH = 20, 320
 MIN_HEIGHT, MAX_HEIGHT = 8, 30
 DEFAULT_WIDTH, DEFAULT_HEIGHT = 64, 12
 TILE_THEMES = ("sand", "dirt", "stone", "grass")
@@ -18,7 +18,7 @@ def read_grid(rows):
         raise ValueError("Pole rows musi zawierać listę wierszy planszy.")
     width, height = len(rows[0]), len(rows)
     if not (MIN_WIDTH <= width <= MAX_WIDTH and MIN_HEIGHT <= height <= MAX_HEIGHT):
-        raise ValueError("Plansza musi mieć rozmiar 20–160 × 8–30 pól.")
+        raise ValueError(f"Plansza musi mieć rozmiar {MIN_WIDTH}–{MAX_WIDTH} × {MIN_HEIGHT}–{MAX_HEIGHT} pól.")
     if any(len(row) != width for row in rows):
         raise ValueError("Wiersze planszy mają różną długość.")
     if any(not TILE_CODES.issuperset(row) for row in rows):
