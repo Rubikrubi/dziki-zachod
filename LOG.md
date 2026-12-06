@@ -70,3 +70,9 @@ Włączono dodatkową półprzezroczystą mgłę na wszystkich 28 nowych plansza
 Woda na 28 nowych planszach nie jest już rysowana osobno w polach oznaczonych jako pułapka. Jedna falująca tafla rozciąga się od brzegu do brzegu, tuż pod niższym brzegiem. Nieprzezroczysta woda sięga dna każdej z 392 przepaści, także komórek sąsiadujących z dawnym oznaczeniem pułapki. Na głębszym odcinku dnem jest skalna posadzka; w otworach drabin narysowano kratę odpływu. Na dolnym odcinku dno wypada na dolnej krawędzi mapy. Efekt nie wychodzi poza nieckę. Układ plansz, kolizje, obrażenia, mgła i poziomy 1–32 pozostały bez zmian.
 
 [Porównaj przed i po na poziomach 33 i 34](screenshots/night-build/przepasci-przed-po.jpg).
+
+## Korekta poziomu wody przy nierównych brzegach
+
+Poprzednia poprawka objęła szerokość i dno, ale w 224 przepaściach z nierównymi brzegami zatrzymywała taflę przy niższym. W dolnym odcinku były miejsca, w których górna połowa pozostawała sucha (m.in. poziom 33, kolumny 108–110). Obecnie gra znajduje brzegi i posadzki bezpośrednio w mapie, niezależnie od metadanych trasy. Woda sięga wyższego brzegu, a przy niższym biegnie animowana kaskada. Efekt pozostaje wewnątrz przepaści i nie zmienia kolizji ani obrażeń. Test obejmuje również mapę bez metadanych trasy.
+
+[Porównaj wyższe i niższe brzegi przed i po zmianie](screenshots/night-build/poziom-wody-przed-po.jpg).

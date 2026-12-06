@@ -19,7 +19,7 @@ from level_story import LevelStory
 from levels import TILE
 from tuning import DRAW_CULL_MARGIN, PLAYER_SIZE, UPGRADE_OFFERS
 from config import HEIGHT, WIDTH
-from terrain_art import OUTLINE as TERRAIN_OUTLINE, TERRAIN_VARIANTS, basin_rects, draw_basin, draw_rapid
+from terrain_art import OUTLINE as TERRAIN_OUTLINE, TERRAIN_VARIANTS, draw_basin, draw_rapid, water_basins
 from decor_art import FLAG_POLE_X, POSTER_CENTER, POSTER_H, POST_X as POSTER_POST_X
 from graphics import TUFT_COLORS, drop_shadow_strip, terrain_edge_shadows
 from game_assets import Assets
@@ -28,6 +28,7 @@ from game_assets import Assets
 
 DEPTH_SMOOTH_RADIUS = 3
 DEPTH_SMOOTH_MAX_STEP = 3
+NIGHT_WATER_LEVELS = frozenset(str(n) for n in range(33, 61))
 
 
 def pickup_look(assets: Assets, it: Pickup) -> tuple[pygame.Surface, tuple | None, int]:
@@ -94,7 +95,9 @@ class World:
         self.platforms: list[TileObj] = []
         self.moving: list[MovingPlatform] = []
         self.lava: list[pygame.Rect] = []
-        self.water_basins = basin_rects(self.rows, level_def.get("night"))
+        level_number_prefix = str(level_def.get("id", "")).partition("_")[0]
+        self.water_basins = (water_basins(self.rows)
+                             if level_number_prefix in NIGHT_WATER_LEVELS else None)
         self.ladders: list[pygame.Rect] = []
         self.pickups: list[Pickup] = []
         self.coin_boxes: list[CoinBox] = []
@@ -571,9 +574,10 @@ class World:
             surface.blit(atmosphere, (0, 0))
 
         if self.water_basins is not None:
-            for basin in self.water_basins:
+            for water in self.water_basins:
+                basin = water.rect
                 if visible.colliderect(basin):
-                    draw_basin(surface, basin, int(cam_x), int(cam_y), now)
+                    draw_basin(surface, water, int(cam_x), int(cam_y), now)
                     # W otworze dawnej drabiny niecka ma widoczny odpływ,
                     # aby tafla nie kończyła się w pustce pod posadzką.
                     row = basin.bottom // TILE

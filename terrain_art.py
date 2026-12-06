@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import math
 import random
+import re
+from dataclasses import dataclass
 from functools import lru_cache
 
 import pygame
@@ -73,43 +75,58 @@ def draw_rapid(surface: pygame.Surface, hazard: pygame.Rect, cam_x: int, cam_y: 
         pygame.draw.line(surface, color, (ripple_x, ripple_y), (ripple_x + width, ripple_y))
     surface.set_clip(clip)
 
-def basin_rects(rows: list[str], route: object) -> tuple[pygame.Rect, ...] | None:
-    """Wyznacz mokre niecki z krawędzi i wysokości obu brzegów trasy."""
-    if not isinstance(route, dict) or route.get("direction") not in ("east", "west"):
+@dataclass(frozen=True)
+class WaterBasin:
+    rect: pygame.Rect
+    left_bank: int
+    right_bank: int
+
+
+_ROCK = re.compile(r"[#=!R]+")
+_FLOOR = re.compile(r"[#=!RL]+")
+_GAP = re.compile(r"[^#=!R]+")
+
+
+def water_basins(rows: list[str]) -> tuple[WaterBasin, ...] | None:
+    """Znajdź obie posadzki i rzeczywiste ściany niecek, bez danych testowej trasy."""
+    # Nad dolnym odcinkiem biegnie długa skalna posadzka; drabina może
+    # robić w niej pojedynczy otwór. Ostatni rząd zamyka dolny odcinek.
+    def floor_width(row: int) -> int:
+        return max((len(run[0]) for run in _FLOOR.finditer(rows[row])
+                    if _ROCK.search(run[0])), default=0)
+
+    shelf = max(range(1, len(rows) - 1), key=floor_width)
+    if floor_width(shelf) < len(rows[0]) // 3:
         return None
+
     basins = []
-    rock = frozenset("#=!R")
-    for group in ("crossings", "lower_crossings"):
-        crossings = route.get(group)
-        if not isinstance(crossings, list) or not crossings:
-            return None
-        for crossing in crossings:
-            if not isinstance(crossing, (list, tuple)) or len(crossing) < 4:
-                return None
-            left, right, near_row, far_row = crossing[:4]
-            if any(type(n) is not int for n in (left, right, near_row, far_row)):
-                return None
-            left, right = sorted((left, right))
-            lip = max(near_row, far_row)
-            if not (0 <= left < right <= len(rows[0]) and 0 <= min(near_row, far_row)
-                    and lip < len(rows)):
-                return None
-            # Rząd skały zamyka nieckę. Rung w posadzce to otwór drabiny,
-            # nie powód, by ciągnąć wodę przez podziemia poniżej.
-            floor = len(rows)
-            for row in range(lip + 1, len(rows)):
-                material = set(rows[row][left:right])
-                if material & rock and material <= rock | {"L"}:
-                    floor = row
-                    break
-            surface = lip * TILE + 8
-            basins.append(pygame.Rect(left * TILE, surface,
-                                      (right - left) * TILE, floor * TILE - surface))
-    return tuple(basins)
+    for floor in (shelf, len(rows)):
+        for gap in _GAP.finditer(rows[floor - 1]):
+            left, right = gap.span()
+            if left == 0 or right == len(rows[0]):
+                continue
+            if floor < len(rows) and (
+                not _FLOOR.fullmatch(rows[floor][left:right])
+                or not _ROCK.search(rows[floor][left:right])
+            ):
+                continue
+
+            def bank_height(col: int) -> int:
+                row = floor - 1
+                while row and _ROCK.fullmatch(rows[row - 1][col]):
+                    row -= 1
+                return row * TILE
+
+            left_bank, right_bank = bank_height(left - 1), bank_height(right)
+            top = min(left_bank, right_bank) + 8
+            bounds = pygame.Rect(left * TILE, top, (right - left) * TILE, floor * TILE - top)
+            basins.append(WaterBasin(bounds, left_bank, right_bank))
+    return tuple(basins) or None
 
 
-def draw_basin(surface: pygame.Surface, basin: pygame.Rect, cam_x: int, cam_y: int, now: int):
+def draw_basin(surface: pygame.Surface, water: WaterBasin, cam_x: int, cam_y: int, now: int):
     """Jedna ciągła fala i nieprzezroczysta głębia w obrysie niecki."""
+    basin = water.rect
     left, top = basin.x - cam_x, basin.y - cam_y
     bottom = basin.bottom - cam_y
     clip = surface.get_clip()
@@ -141,6 +158,26 @@ def draw_basin(surface: pygame.Surface, basin: pygame.Rect, cam_x: int, cam_y: i
             length = 11 + (dx + depth * 3) % 21
             pygame.draw.line(surface, color, (left + dx, top + depth),
                              (left + dx + length, top + depth))
+    # Na niższym brzegu woda z wyższej strony przechodzi w kaskadę,
+    # zamiast pozostawiać przezroczystą górną połowę przepaści.
+    spill_y = max(water.left_bank, water.right_bank) - cam_y
+    if spill_y > top + 8:
+        low_is_left = water.left_bank > water.right_bank
+        edge = left if low_is_left else left + basin.width - 1
+        inward = 1 if low_is_left else -1
+        pygame.draw.polygon(surface, (63, 135, 167), [
+            (edge, top + 3), (edge + inward * 15, top + 6),
+            (edge + inward * 9, spill_y - 10), (edge + inward * 20, spill_y),
+            (edge, spill_y + 3),
+        ])
+        for i in range(3):
+            x = edge + inward * (3 + i * 4)
+            drop = 14 + i * 4
+            y = top + 5 + (now // (10 + i * 4) + i * 23) % (spill_y - top - 4)
+            pygame.draw.line(surface, (105 - 9 * i, 170 - 7 * i, 198 - 4 * i),
+                             (x, y), (x, min(spill_y, y + drop)), 2)
+        pygame.draw.line(surface, (113, 181, 202), (edge, spill_y),
+                         (edge + inward * 12, spill_y), 2)
     surface.set_clip(clip)
 
 

@@ -8,6 +8,7 @@ from config import HEIGHT, WIDTH
 from game_session import GameSession
 from levels import LEVELS, TILE
 from terrain_art import draw_basin, draw_rapid
+from world import World
 
 
 def test_water_draws_crest_but_never_a_column_below_the_hazard():
@@ -88,11 +89,13 @@ def test_every_night_gap_is_filled_between_both_banks_to_its_floor(water_app, in
     spans = route["crossings"] + route["lower_crossings"]
     assert len(world.water_basins) == len(spans) == 14
 
-    for n, (basin, gap) in enumerate(zip(world.water_basins, spans)):
+    for n, (water, gap) in enumerate(zip(world.water_basins, spans)):
+        basin = water.rect
         a, b, near_row, far_row, *_ = gap
         assert basin.left == min(a, b) * TILE
         assert basin.right == max(a, b) * TILE
-        assert max(near_row, far_row) * TILE <= basin.top <= max(near_row, far_row) * TILE + 12
+        assert (water.left_bank, water.right_bank) == (near_row * TILE, far_row * TILE)
+        assert basin.top == min(near_row, far_row) * TILE + 8
         if n < len(route["crossings"]):
             assert basin.bottom == 20 * TILE
             assert set(world.rows[20][min(a, b):max(a, b)]) <= {"#", "L"}
@@ -102,7 +105,7 @@ def test_every_night_gap_is_filled_between_both_banks_to_its_floor(water_app, in
         blank = (234, 19, 186)
         target = pygame.Surface((basin.width + 2, basin.height + 16))
         target.fill(blank)
-        draw_basin(target, basin, basin.left - 1, basin.top - 8, now=725)
+        draw_basin(target, water, basin.left - 1, basin.top - 8, now=725)
         for y in range(13, basin.height + 8):
             assert target.get_at((0, y))[:3] == blank
             assert target.get_at((basin.width + 1, y))[:3] == blank
@@ -111,20 +114,21 @@ def test_every_night_gap_is_filled_between_both_banks_to_its_floor(water_app, in
                 assert red < green < blue
         assert target.get_at((basin.width // 2, basin.height + 8))[:3] == blank
 
-    assert all(any(basin.collidepoint(hazard.center) for basin in world.water_basins)
+    assert all(any(water.rect.collidepoint(hazard.center) for water in world.water_basins)
                for hazard in world.lava)
 
 
 @pytest.mark.parametrize("index", range(32, 60), ids=range(33, 61))
 def test_world_draws_contiguous_water_inside_the_gap_only(water_app, index):
     world = GameSession(water_app, index).world
-    basin = next(b for b in world.water_basins if b.bottom < world.world_h
-                 and "L" in world.rows[b.bottom // TILE][b.left // TILE:b.right // TILE])
+    water = next(w for w in world.water_basins if w.rect.bottom < world.world_h
+                 and "L" in world.rows[w.rect.bottom // TILE][w.rect.left // TILE:w.rect.right // TILE])
+    basin = water.rect
     cam_x = basin.centerx - WIDTH // 2
     cam_y = basin.bottom - HEIGHT // 2
     active = pygame.Surface((WIDTH, HEIGHT))
     clear = pygame.Surface((WIDTH, HEIGHT))
-    world.water_basins = (basin,)
+    world.water_basins = (water,)
     world.draw(active, water_app.assets, cam_x, cam_y, now=1500)
     world.water_basins = ()
     world.draw(clear, water_app.assets, cam_x, cam_y, now=1500)
@@ -142,3 +146,22 @@ def test_world_draws_contiguous_water_inside_the_gap_only(water_app, index):
     assert pygame.image.tobytes(active.subsurface(below), "RGB") == pygame.image.tobytes(
         clear.subsurface(below), "RGB"
     )
+
+def test_lower_gap_on_level_33_fills_the_formerly_dry_top_half_without_route_metadata():
+    data = dict(LEVELS[32])
+    data.pop("night")
+    world = World(data, 32)
+    water = next(w for w in world.water_basins if w.rect.left == 108 * TILE)
+    assert water.rect.bottom == 30 * TILE
+    assert (water.left_bank, water.right_bank) == (28 * TILE, 29 * TILE)
+    assert water.rect.top == 28 * TILE + 8
+    for background in ((226, 146, 70), (124, 54, 133)):
+        canvas = pygame.Surface((3 * TILE + 2, 2 * TILE))
+        canvas.fill(background)
+        draw_basin(canvas, water, water.rect.x - 1, 28 * TILE, 725)
+        # Poprzednio cały ten przekrój (32 px od wyższego brzegu) był suchy.
+        for x in range(1, 3 * TILE + 1):
+            red, green, blue, _ = canvas.get_at((x, 32))
+            assert red < green < blue
+        assert canvas.get_at((0, 32))[:3] == background
+        assert canvas.get_at((3 * TILE + 1, 32))[:3] == background
