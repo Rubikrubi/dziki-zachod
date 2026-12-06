@@ -76,3 +76,9 @@ Woda na 28 nowych planszach nie jest już rysowana osobno w polach oznaczonych j
 Poprzednia poprawka objęła szerokość i dno, ale w 224 przepaściach z nierównymi brzegami zatrzymywała taflę przy niższym. W dolnym odcinku były miejsca, w których górna połowa pozostawała sucha (m.in. poziom 33, kolumny 108–110). Obecnie gra znajduje brzegi i posadzki bezpośrednio w mapie, niezależnie od metadanych trasy. Woda sięga wyższego brzegu, a przy niższym biegnie animowana kaskada. Efekt pozostaje wewnątrz przepaści i nie zmienia kolizji ani obrażeń. Test obejmuje również mapę bez metadanych trasy.
 
 [Porównaj wyższe i niższe brzegi przed i po zmianie](screenshots/night-build/poziom-wody-przed-po.jpg).
+
+## Tafla bez wiszącej krawędzi
+
+Na poziomach 33–60 tafla biegnie od ściany do ściany tuż pod niższym brzegiem. Usunięto kaskadę, która maskowała pionową, wiszącą krawędź. Wyższa ściana nad taflą pozostaje sucha, a pod taflą nieprzezroczysta woda nadal sięga dna. Test pikseli sprawdza każdą z 392 niecek, oba kierunki różnicy wysokości oraz wiele faz animacji. Nie zmieniono plansz, kolizji ani obrażeń.
+
+[Zobacz porównanie obu układów brzegów na poziomie 33](screenshots/night-build/tafla-przy-nizszym-brzegu.jpg).

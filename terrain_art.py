@@ -118,7 +118,9 @@ def water_basins(rows: list[str]) -> tuple[WaterBasin, ...] | None:
                 return row * TILE
 
             left_bank, right_bank = bank_height(left - 1), bank_height(right)
-            top = min(left_bank, right_bank) + 8
+            # Przy niższej krawędzi woda wylałaby się z niecki. Zostaw
+            # 8 px poniżej niej: nawet najwyższa fala nie wychodzi nad brzeg.
+            top = max(left_bank, right_bank) + 8
             bounds = pygame.Rect(left * TILE, top, (right - left) * TILE, floor * TILE - top)
             basins.append(WaterBasin(bounds, left_bank, right_bank))
     return tuple(basins) or None
@@ -158,26 +160,6 @@ def draw_basin(surface: pygame.Surface, water: WaterBasin, cam_x: int, cam_y: in
             length = 11 + (dx + depth * 3) % 21
             pygame.draw.line(surface, color, (left + dx, top + depth),
                              (left + dx + length, top + depth))
-    # Na niższym brzegu woda z wyższej strony przechodzi w kaskadę,
-    # zamiast pozostawiać przezroczystą górną połowę przepaści.
-    spill_y = max(water.left_bank, water.right_bank) - cam_y
-    if spill_y > top + 8:
-        low_is_left = water.left_bank > water.right_bank
-        edge = left if low_is_left else left + basin.width - 1
-        inward = 1 if low_is_left else -1
-        pygame.draw.polygon(surface, (63, 135, 167), [
-            (edge, top + 3), (edge + inward * 15, top + 6),
-            (edge + inward * 9, spill_y - 10), (edge + inward * 20, spill_y),
-            (edge, spill_y + 3),
-        ])
-        for i in range(3):
-            x = edge + inward * (3 + i * 4)
-            drop = 14 + i * 4
-            y = top + 5 + (now // (10 + i * 4) + i * 23) % (spill_y - top - 4)
-            pygame.draw.line(surface, (105 - 9 * i, 170 - 7 * i, 198 - 4 * i),
-                             (x, y), (x, min(spill_y, y + drop)), 2)
-        pygame.draw.line(surface, (113, 181, 202), (edge, spill_y),
-                         (edge + inward * 12, spill_y), 2)
     surface.set_clip(clip)
 
 

@@ -95,24 +95,29 @@ def test_every_night_gap_is_filled_between_both_banks_to_its_floor(water_app, in
         assert basin.left == min(a, b) * TILE
         assert basin.right == max(a, b) * TILE
         assert (water.left_bank, water.right_bank) == (near_row * TILE, far_row * TILE)
-        assert basin.top == min(near_row, far_row) * TILE + 8
+        assert basin.top == max(near_row, far_row) * TILE + 8
         if n < len(route["crossings"]):
             assert basin.bottom == 20 * TILE
             assert set(world.rows[20][min(a, b):max(a, b)]) <= {"#", "L"}
         else:
             assert basin.bottom == world.world_h
-        # Flat magenta exposes holes, especially the unmarked cells next to ^.
+        # Testuj od wysokości wyższego brzegu, a nie od początku
+        # rysowania wody: tak wykrywamy obraz wody wiszącej w powietrzu.
         blank = (234, 19, 186)
-        target = pygame.Surface((basin.width + 2, basin.height + 16))
+        higher_bank = min(water.left_bank, water.right_bank)
+        lower_bank = max(water.left_bank, water.right_bank)
+        target = pygame.Surface((basin.width + 2, basin.bottom - higher_bank + 1))
         target.fill(blank)
-        draw_basin(target, water, basin.left - 1, basin.top - 8, now=725)
-        for y in range(13, basin.height + 8):
+        draw_basin(target, water, basin.left - 1, higher_bank, now=725)
+        dry = target.subsurface((0, 0, target.get_width(), lower_bank - higher_bank + 1))
+        assert pygame.image.tobytes(dry, "RGB") == bytes(blank) * (dry.get_width() * dry.get_height())
+        for y in range(basin.top - higher_bank + 5, basin.bottom - higher_bank):
             assert target.get_at((0, y))[:3] == blank
             assert target.get_at((basin.width + 1, y))[:3] == blank
             for x in (1, 1 + basin.width // 2, basin.width):
                 red, green, blue, _ = target.get_at((x, y))
                 assert red < green < blue
-        assert target.get_at((basin.width // 2, basin.height + 8))[:3] == blank
+        assert target.get_at((basin.width // 2, basin.bottom - higher_bank))[:3] == blank
 
     assert all(any(water.rect.collidepoint(hazard.center) for water in world.water_basins)
                for hazard in world.lava)
@@ -147,21 +152,32 @@ def test_world_draws_contiguous_water_inside_the_gap_only(water_app, index):
         clear.subsurface(below), "RGB"
     )
 
-def test_lower_gap_on_level_33_fills_the_formerly_dry_top_half_without_route_metadata():
+@pytest.mark.parametrize("low_side", ["left", "right"])
+def test_waves_stop_below_the_lower_bank_even_without_route_metadata(low_side):
     data = dict(LEVELS[32])
     data.pop("night")
     world = World(data, 32)
-    water = next(w for w in world.water_basins if w.rect.left == 108 * TILE)
-    assert water.rect.bottom == 30 * TILE
-    assert (water.left_bank, water.right_bank) == (28 * TILE, 29 * TILE)
-    assert water.rect.top == 28 * TILE + 8
+    if low_side == "right":
+        water = next(w for w in world.water_basins if w.rect.left == 108 * TILE)
+        assert (water.left_bank, water.right_bank) == (28 * TILE, 29 * TILE)
+    else:
+        water = next(w for w in world.water_basins if w.left_bank > w.right_bank)
+    higher_bank = min(water.left_bank, water.right_bank)
+    lower_bank = max(water.left_bank, water.right_bank)
+    assert water.rect.top == lower_bank + 8
+
     for background in ((226, 146, 70), (124, 54, 133)):
-        canvas = pygame.Surface((3 * TILE + 2, 2 * TILE))
-        canvas.fill(background)
-        draw_basin(canvas, water, water.rect.x - 1, 28 * TILE, 725)
-        # Poprzednio cały ten przekrój (32 px od wyższego brzegu) był suchy.
-        for x in range(1, 3 * TILE + 1):
-            red, green, blue, _ = canvas.get_at((x, 32))
-            assert red < green < blue
-        assert canvas.get_at((0, 32))[:3] == background
-        assert canvas.get_at((3 * TILE + 1, 32))[:3] == background
+        canvas = pygame.Surface((water.rect.width + 2, water.rect.bottom - higher_bank))
+        for now in range(0, 4500, 130):
+            canvas.fill(background)
+            draw_basin(canvas, water, water.rect.x - 1, higher_bank, now)
+            # Falowanie nie przykrywa powietrza powyżej niższej krawędzi.
+            dry = canvas.subsurface((0, 0, canvas.get_width(), lower_bank - higher_bank + 1))
+            assert pygame.image.tobytes(dry, "RGB") == bytes(background) * (dry.get_width() * dry.get_height())
+            # Nieprzezroczysta woda tuż pod taflą, również przy obu ścianach.
+            y = lower_bank - higher_bank + 13
+            for x in range(1, water.rect.width + 1):
+                red, green, blue, _ = canvas.get_at((x, y))
+                assert red < green < blue
+            assert canvas.get_at((0, y))[:3] == background
+            assert canvas.get_at((water.rect.width + 1, y))[:3] == background
