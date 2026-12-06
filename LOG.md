@@ -51,4 +51,10 @@ Dodano porównanie pikseli dla wszystkich 60 plansz oraz test przypadku, w któr
 - Przełożyłem dolny odcinek poziomów 33–60 na prawo, a górny odbiłem i połączyłem z dolnym drabiną w środku. W obu odcinkach droga do mety prowadzi w lewo. Przeniosłem razem z trasą przeciwników, skarby, punkty kontrolne i oznaczenia. Poszerzenie plansz z 156 do 305 pól pozwoliło zachować długość i przeszkody z obu części.
 - Dotychczasowy skrót znika, bo odcinki nie leżą już jeden nad drugim. Złoto wciąż da się zdobyć na każdej planszy zgodnie z istniejącą regułą zależną od szerokości mapy. Czasy po przebudowie są w [POZIOMY.md](POZIOMY.md).
 - Stary punkt kontrolny poziomu 33–60 nie pasuje do nowego układu. Istniejący mechanizm wersjonowania zapisu wznawia taką planszę od nowego startu bez utraty monet; nie zmienia formatu zapisu.
-- [Zobacz prawy start, kierunek mety i wodę na poziomie 33](screenshots/night-build/start-i-woda.jpg).
+
+
+## Korekta kierunku: od lewej do prawej
+
+Poziomy 33–60 odbito w poziomie razem z drogowskazami, przeciwnikami, skarbami i punktami kontrolnymi. Oba odcinki prowadzą teraz w prawo; droga dalej wiedzie przez drabinę pośrodku. Układ poziomów 1–32 i rysowanie wody bez zmian. Punkty kontrolne z poprzedniego układu zgodnie z dotychczasową regułą cofają gracza do nowego startu bez utraty monet.
+
+[Zobacz aktualny start i wodę na poziomie 33](screenshots/night-build/start-i-woda.jpg).

@@ -139,9 +139,6 @@ class GameSession(GameSessionCombatMixin, GameSessionPhysicsMixin, GameSessionDr
         self.last_plant_at = -9999
         self.last_boss_hint = -9999
         self.player = Player(self.world.spawn.x, self.world.spawn.y, app.save.get("skin", "A"))
-        night_route = self.world.level.get("night")
-        if isinstance(night_route, dict) and night_route.get("direction") == "west":
-            self.player.facing = -1
         self.bullets: list[Bullet] = []
         self.enemy_projectiles: list[EnemyProjectile] = []
         self.sticks: list[DynamiteStick] = []

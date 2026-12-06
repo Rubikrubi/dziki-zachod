@@ -23,7 +23,7 @@ NEW = range(33, 61)
 # Udane, deterministyczne ustawienia wciskania zwykłych przycisków.
 # Format: przesunięcie wybicia (px), wariant chwili strzału/uników.
 WITNESSES = {33: (-15, 0), 51: (-15, 0), 52: (-15, 0), 53: (0, 1), 54: (-15, 0)}
-GOLD_WITNESSES = {44: (-15, 0), 51: (0, 0), 52: (0, 0), 53: (0, 0), 54: (0, 0)}
+GOLD_WITNESSES = {40: (-15, 0), 44: (-15, 0), 51: (0, 0), 52: (0, 0), 53: (0, 0), 54: (0, 0)}
 
 @pytest.fixture(scope="module")
 def night_app():
@@ -93,8 +93,8 @@ def test_night_layout_and_route(night_app, number):
     world = GameSession(night_app, i).world
     assert len({enemy.type for enemy in world.enemies}) >= 2
     assert world.flag and world.checkpoints
-    assert world.spawn.x > world.world_w * 0.9 and world.flag[0] < world.world_w * 0.1
-    assert GameSession(night_app, i).player.facing == -1
+    assert world.spawn.x < world.world_w * 0.1 and world.flag[0] > world.world_w * 0.9
+    assert GameSession(night_app, i).player.facing == 1
     for x, bottom in (world.spawn, world.flag, *((cp.x, cp.bottom) for cp in world.checkpoints)):
         assert world.checkpoint_position(x, bottom) == (x, bottom)
     for enemy in world.enemies:

@@ -33,6 +33,7 @@ def run_route(app,index,offset=0,style=0,*,draw=False,snapshot=None,fast_run=Fal
     trace=[]
     spring_pending=set()
     saved_picture=False
+    snapshot_x = game.world.world_w - 100 * TILE
     budget = 13000
     for frame in range(1, budget+1):
         p=game.player
@@ -42,7 +43,7 @@ def run_route(app,index,offset=0,style=0,*,draw=False,snapshot=None,fast_run=Fal
         game.pad_jump_held=True
         jump=False
         target=None
-        if mode=="lower" and x<ladder_x+220:
+        if mode=="lower" and x>ladder_x-220:
             mode="climb"
             trace.append((mode,x,y))
         if mode=="climb":
@@ -65,10 +66,10 @@ def run_route(app,index,offset=0,style=0,*,draw=False,snapshot=None,fast_run=Fal
 
         if mode in ("upper","lower"):
             high=mode=="upper"
-            direction=-1
+            direction=1
             game.pad_axis_x=float(direction)
             cuts=upper if high else lower
-            # Reproject the westbound coordinates to an increasing axis.
+            # The next landing edge is measured along the route.
             travel_x=direction*x
             def lips(c):
                 edge, far, *_=c
@@ -113,7 +114,7 @@ def run_route(app,index,offset=0,style=0,*,draw=False,snapshot=None,fast_run=Fal
         game.update(STEP,now)
         if draw and (frame%120==0 or frame==1):
             game.draw(app.screen,now)
-        if snapshot and not saved_picture and mode=="upper" and x<100*TILE and p.grounded:
+        if snapshot and not saved_picture and mode=="upper" and x>snapshot_x and p.grounded:
             game.draw(app.screen,now)
             pygame.image.save(pygame.transform.smoothscale(app.screen,(880,495)),snapshot)
             saved_picture=True
