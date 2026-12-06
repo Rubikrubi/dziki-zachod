@@ -19,7 +19,7 @@ from level_story import LevelStory
 from levels import TILE
 from tuning import DRAW_CULL_MARGIN, PLAYER_SIZE, UPGRADE_OFFERS
 from config import HEIGHT, WIDTH
-from terrain_art import OUTLINE as TERRAIN_OUTLINE, TERRAIN_VARIANTS, draw_rapid
+from terrain_art import OUTLINE as TERRAIN_OUTLINE, TERRAIN_VARIANTS, basin_rects, draw_basin, draw_rapid
 from decor_art import FLAG_POLE_X, POSTER_CENTER, POSTER_H, POST_X as POSTER_POST_X
 from graphics import TUFT_COLORS, drop_shadow_strip, terrain_edge_shadows
 from game_assets import Assets
@@ -94,6 +94,7 @@ class World:
         self.platforms: list[TileObj] = []
         self.moving: list[MovingPlatform] = []
         self.lava: list[pygame.Rect] = []
+        self.water_basins = basin_rects(self.rows, level_def.get("night"))
         self.ladders: list[pygame.Rect] = []
         self.pickups: list[Pickup] = []
         self.coin_boxes: list[CoinBox] = []
@@ -569,6 +570,23 @@ class World:
                     pygame.draw.circle(atmosphere, (214, 187, 150, 30), (x, y), radius)
             surface.blit(atmosphere, (0, 0))
 
+        if self.water_basins is not None:
+            for basin in self.water_basins:
+                if visible.colliderect(basin):
+                    draw_basin(surface, basin, int(cam_x), int(cam_y), now)
+                    # W otworze dawnej drabiny niecka ma widoczny odpływ,
+                    # aby tafla nie kończyła się w pustce pod posadzką.
+                    row = basin.bottom // TILE
+                    if row < len(self.rows):
+                        for col in range(basin.left // TILE, basin.right // TILE):
+                            if self.rows[row][col] == "L":
+                                x, y = col * TILE - int(cam_x), basin.bottom - int(cam_y)
+                                pygame.draw.rect(surface, (49, 44, 37), (x, y, TILE, 12))
+                                pygame.draw.line(surface, (124, 101, 72), (x, y), (x + TILE - 1, y), 2)
+                                for dx in range(5, TILE, 9):
+                                    pygame.draw.line(surface, (91, 77, 59), (x + dx, y + 3),
+                                                     (x + dx, y + 10), 2)
+
         if self.bank_scenery:
             self.bank_scenery.draw(surface, int(cam_x), int(cam_y))
 
@@ -728,9 +746,10 @@ class World:
             surface.blit(dimg, (int(dx - cam_x - dimg.get_width() / 2),
                                 int(dbottom - cam_y - dimg.get_height())))
 
-        for hazard in self.lava:
-            if hazard.right >= cam_x - 4 and hazard.left < cam_x + WIDTH + 4:
-                draw_rapid(surface, hazard, int(cam_x), int(cam_y), now)
+        if self.water_basins is None:
+            for hazard in self.lava:
+                if hazard.right >= cam_x - 4 and hazard.left < cam_x + WIDTH + 4:
+                    draw_rapid(surface, hazard, int(cam_x), int(cam_y), now)
 
         # skrzynki ? — podskakują po uderzeniu
         for b in self.coin_boxes:

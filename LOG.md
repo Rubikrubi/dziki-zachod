@@ -64,3 +64,9 @@ Poziomy 33–60 odbito w poziomie razem z drogowskazami, przeciwnikami, skarbami
 Włączono dodatkową półprzezroczystą mgłę na wszystkich 28 nowych planszach. Filtr zmiękcza panoramę, a nad nią nadal przesuwają się istniejące smugi. Teren, woda, postacie i interfejs rysują się przed mgłą. Poziomy 1–32, kierunek przejścia i zapisy są bez zmian.
 
 [Zobacz porównanie filtra i kadry poziomów 33, 45 i 60](screenshots/night-build/filtr-mgly.jpg).
+
+## Woda w całej przepaści na poziomach 33–60
+
+Woda na 28 nowych planszach nie jest już rysowana osobno w polach oznaczonych jako pułapka. Jedna falująca tafla rozciąga się od brzegu do brzegu, tuż pod niższym brzegiem. Nieprzezroczysta woda sięga dna każdej z 392 przepaści, także komórek sąsiadujących z dawnym oznaczeniem pułapki. Na głębszym odcinku dnem jest skalna posadzka; w otworach drabin narysowano kratę odpływu. Na dolnym odcinku dno wypada na dolnej krawędzi mapy. Efekt nie wychodzi poza nieckę. Układ plansz, kolizje, obrażenia, mgła i poziomy 1–32 pozostały bez zmian.
+
+[Porównaj przed i po na poziomach 33 i 34](screenshots/night-build/przepasci-przed-po.jpg).

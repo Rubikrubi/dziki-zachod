@@ -7,7 +7,7 @@ from app import App
 from config import HEIGHT, WIDTH
 from game_session import GameSession
 from levels import LEVELS, TILE
-from terrain_art import draw_rapid
+from terrain_art import draw_basin, draw_rapid
 
 
 def test_water_draws_crest_but_never_a_column_below_the_hazard():
@@ -60,7 +60,7 @@ def water_app():
     pygame.quit()
 
 
-@pytest.mark.parametrize("index", [i for i, level in enumerate(LEVELS) if any("^" in row for row in level["rows"])])
+@pytest.mark.parametrize("index", [i for i, level in enumerate(LEVELS) if i < 32 and any("^" in row for row in level["rows"])])
 def test_game_keeps_panorama_below_water_on_each_affected_level(water_app, index):
     world = GameSession(water_app, index).world
     hazard = world.lava[0]
@@ -78,4 +78,67 @@ def test_game_keeps_panorama_below_water_on_each_affected_level(water_app, index
     area = pygame.Rect(0, y, WIDTH, HEIGHT - y)
     assert pygame.image.tobytes(with_water.subsurface(area), "RGB") == pygame.image.tobytes(
         without_water.subsurface(area), "RGB"
+    )
+
+@pytest.mark.parametrize("index", range(32, 60), ids=range(33, 61))
+def test_every_night_gap_is_filled_between_both_banks_to_its_floor(water_app, index):
+    world = GameSession(water_app, index).world
+    assert world.water_basins is not None
+    route = world.level["night"]
+    spans = route["crossings"] + route["lower_crossings"]
+    assert len(world.water_basins) == len(spans) == 14
+
+    for n, (basin, gap) in enumerate(zip(world.water_basins, spans)):
+        a, b, near_row, far_row, *_ = gap
+        assert basin.left == min(a, b) * TILE
+        assert basin.right == max(a, b) * TILE
+        assert max(near_row, far_row) * TILE <= basin.top <= max(near_row, far_row) * TILE + 12
+        if n < len(route["crossings"]):
+            assert basin.bottom == 20 * TILE
+            assert set(world.rows[20][min(a, b):max(a, b)]) <= {"#", "L"}
+        else:
+            assert basin.bottom == world.world_h
+        # Flat magenta exposes holes, especially the unmarked cells next to ^.
+        blank = (234, 19, 186)
+        target = pygame.Surface((basin.width + 2, basin.height + 16))
+        target.fill(blank)
+        draw_basin(target, basin, basin.left - 1, basin.top - 8, now=725)
+        for y in range(13, basin.height + 8):
+            assert target.get_at((0, y))[:3] == blank
+            assert target.get_at((basin.width + 1, y))[:3] == blank
+            for x in (1, 1 + basin.width // 2, basin.width):
+                red, green, blue, _ = target.get_at((x, y))
+                assert red < green < blue
+        assert target.get_at((basin.width // 2, basin.height + 8))[:3] == blank
+
+    assert all(any(basin.collidepoint(hazard.center) for basin in world.water_basins)
+               for hazard in world.lava)
+
+
+@pytest.mark.parametrize("index", range(32, 60), ids=range(33, 61))
+def test_world_draws_contiguous_water_inside_the_gap_only(water_app, index):
+    world = GameSession(water_app, index).world
+    basin = next(b for b in world.water_basins if b.bottom < world.world_h
+                 and "L" in world.rows[b.bottom // TILE][b.left // TILE:b.right // TILE])
+    cam_x = basin.centerx - WIDTH // 2
+    cam_y = basin.bottom - HEIGHT // 2
+    active = pygame.Surface((WIDTH, HEIGHT))
+    clear = pygame.Surface((WIDTH, HEIGHT))
+    world.water_basins = (basin,)
+    world.draw(active, water_app.assets, cam_x, cam_y, now=1500)
+    world.water_basins = ()
+    world.draw(clear, water_app.assets, cam_x, cam_y, now=1500)
+    x = basin.centerx - cam_x
+    y = basin.bottom - cam_y
+    water = pygame.Rect(x - basin.width // 4, y - 65, basin.width // 2, 45)
+    assert pygame.image.tobytes(active.subsurface(water), "RGB") != pygame.image.tobytes(
+        clear.subsurface(water), "RGB"
+    )
+    col = world.rows[basin.bottom // TILE].index("L", basin.left // TILE)
+    assert active.get_at((col * TILE - cam_x + 2, y + 4)) != clear.get_at(
+        (col * TILE - cam_x + 2, y + 4)
+    )
+    below = pygame.Rect(0, y + 12, WIDTH, HEIGHT - y - 12)
+    assert pygame.image.tobytes(active.subsurface(below), "RGB") == pygame.image.tobytes(
+        clear.subsurface(below), "RGB"
     )

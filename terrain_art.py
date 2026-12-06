@@ -73,6 +73,77 @@ def draw_rapid(surface: pygame.Surface, hazard: pygame.Rect, cam_x: int, cam_y: 
         pygame.draw.line(surface, color, (ripple_x, ripple_y), (ripple_x + width, ripple_y))
     surface.set_clip(clip)
 
+def basin_rects(rows: list[str], route: object) -> tuple[pygame.Rect, ...] | None:
+    """Wyznacz mokre niecki z krawędzi i wysokości obu brzegów trasy."""
+    if not isinstance(route, dict) or route.get("direction") not in ("east", "west"):
+        return None
+    basins = []
+    rock = frozenset("#=!R")
+    for group in ("crossings", "lower_crossings"):
+        crossings = route.get(group)
+        if not isinstance(crossings, list) or not crossings:
+            return None
+        for crossing in crossings:
+            if not isinstance(crossing, (list, tuple)) or len(crossing) < 4:
+                return None
+            left, right, near_row, far_row = crossing[:4]
+            if any(type(n) is not int for n in (left, right, near_row, far_row)):
+                return None
+            left, right = sorted((left, right))
+            lip = max(near_row, far_row)
+            if not (0 <= left < right <= len(rows[0]) and 0 <= min(near_row, far_row)
+                    and lip < len(rows)):
+                return None
+            # Rząd skały zamyka nieckę. Rung w posadzce to otwór drabiny,
+            # nie powód, by ciągnąć wodę przez podziemia poniżej.
+            floor = len(rows)
+            for row in range(lip + 1, len(rows)):
+                material = set(rows[row][left:right])
+                if material & rock and material <= rock | {"L"}:
+                    floor = row
+                    break
+            surface = lip * TILE + 8
+            basins.append(pygame.Rect(left * TILE, surface,
+                                      (right - left) * TILE, floor * TILE - surface))
+    return tuple(basins)
+
+
+def draw_basin(surface: pygame.Surface, basin: pygame.Rect, cam_x: int, cam_y: int, now: int):
+    """Jedna ciągła fala i nieprzezroczysta głębia w obrysie niecki."""
+    left, top = basin.x - cam_x, basin.y - cam_y
+    bottom = basin.bottom - cam_y
+    clip = surface.get_clip()
+    visible = clip.clip((left, top - 5, basin.width, basin.height + 5))
+    if not visible.width or not visible.height:
+        return
+    t = now * 0.001
+    crest = []
+    for dx in range(0, basin.width + 1, 8):
+        wx = basin.x + dx
+        wave = math.sin(wx * .055 - t * 6.8) * 2.6 + math.sin(wx * .027 + t * 3.2) * 1.7
+        crest.append((left + dx, top + round(wave)))
+
+    surface.set_clip(visible)
+    body_top = top + 5
+    body = _water_body(bottom - body_top)
+    pygame.draw.polygon(surface, WATER_SHALLOW,
+                        [*crest, (left + basin.width, body_top), (left, body_top)])
+    for dx in range(0, basin.width, TILE):
+        surface.blit(body, (left + dx, body_top))
+    pygame.draw.lines(surface, (126, 198, 219), False, crest, 2)
+    for depth in (17, 26, 40, 63, 96, 142, 205, 288, 390, 510):
+        if depth >= basin.height - 2:
+            break
+        shade = 0.55 + 0.45 * (1 - depth / basin.height)
+        color = tuple(int(c * shade) for c in (78, 145, 180))
+        for dx in range((depth * 31 + int(now / 170) + basin.x // TILE) % 42,
+                        basin.width, 56):
+            length = 11 + (dx + depth * 3) % 21
+            pygame.draw.line(surface, color, (left + dx, top + depth),
+                             (left + dx + length, top + depth))
+    surface.set_clip(clip)
+
+
 S = 2                # nadpróbkowanie (rysujemy w 2x, skalujemy do TILE)
 W = TILE * S         # 128
 OUTLINE = (52, 32, 22)
