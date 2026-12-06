@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 
-MIN_WIDTH, MAX_WIDTH = 20, 320
+MIN_WIDTH, MAX_WIDTH = 20, 312
 MIN_HEIGHT, MAX_HEIGHT = 8, 30
 DEFAULT_WIDTH, DEFAULT_HEIGHT = 64, 12
 TILE_THEMES = ("sand", "dirt", "stone", "grass")
