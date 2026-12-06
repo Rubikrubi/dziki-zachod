@@ -530,6 +530,9 @@ class World:
         if strip_w - ox < WIDTH:
             surface.blit(bg_strip, (strip_w - ox, 0))
 
+        if self.theme.get("fog"):
+            surface.blit(assets.fog_haze, (0, 0))
+
         mist = assets.mist
         period = WIDTH + mist.get_width()
         for i in range(3):

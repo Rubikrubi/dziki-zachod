@@ -210,6 +210,7 @@ class Editor:
         self.custom_background_source: str | None = None
         self.custom_background_asset: str | None = None
         self.background_tint: list[int] | None = None
+        self.background_fog = False
         self.custom_definitions: dict[str, dict] = {}
         self.enemy_speed = 1.0
         self.enemy_speeds: dict[tuple[int, int], float] = {}
@@ -1421,6 +1422,7 @@ class Editor:
             "background_source": str(background_source) if background_source else None,
             "background_name": "Własne: " + Path(background_asset).name if background_asset else BG_KEY_TO_NAME.get(theme.get("bg"), "Kanion"),
             "background_tint": theme.get("bg_tint"),
+            "background_fog": theme.get("fog", False),
             "story": data.get("story"),
             "custom_definitions": custom_definitions, "enemy_speeds": enemy_speeds,
         }
@@ -1429,6 +1431,8 @@ class Editor:
         asset_dir = CUSTOM_ASSETS_DIR / level_id
         asset_dir.mkdir(parents=True, exist_ok=True)
         theme = {"tile": self.tile_theme}
+        if self.background_fog:
+            theme["fog"] = True
         if self.custom_background_source:
             source = Path(self.custom_background_source)
             relative = self.export_image(source, asset_dir, "background")
@@ -1548,6 +1552,7 @@ class Editor:
             self.custom_background_source = state["background_source"]
             self.background_name = state["background_name"]
             self.background_tint = state["background_tint"]
+            self.background_fog = state["background_fog"]
             self.story = state["story"]
             self.custom_definitions = state["custom_definitions"]
             self.enemy_speeds = state["enemy_speeds"]
@@ -1582,6 +1587,7 @@ class Editor:
         if self.dirty and not self.confirm("NIEZAPISANE ZMIANY", "Utworzyć nową planszę i porzucić bieżące zmiany?"): return
         self.width, self.height = DEFAULT_WIDTH, DEFAULT_HEIGHT; self.level_name = "Nowa przygoda"; self.level_id = None; self.current_path = None
         self.tile_theme = "sand"; self.background_name = "Kanion"; self.custom_background_source = self.custom_background_asset = None; self.background_tint = None
+        self.background_fog = False
         self.current_file_bytes = None
         self.story = None
         self.custom_definitions.clear(); self.create_default_grid(); self.category = "Inne"; self.selected = "P"; self.enemy_speed = 1.0; self.palette_scroll = 0

@@ -91,6 +91,15 @@ class Assets:
                 alpha = round(54 * max(0.0, 1.0 - radius) ** 2)
                 mist.set_at((x, y), (255, 225, 178, alpha))
         self.mist = pygame.transform.smoothscale(mist, (960, 172))
+        # Mgła oddziela panoramę od terenu. Stopniowanie w pionie daje
+        # łagodne przejście, a nie jednolitą zasłonę nad całym kadrem.
+        haze = pygame.Surface((1, HEIGHT), pygame.SRCALPHA)
+        for y in range(HEIGHT):
+            height = y / max(1, HEIGHT - 1)
+            bank = math.exp(-((height - 0.62) / 0.23) ** 2)
+            haze.set_at((0, y), (218, 223, 221, round(12 + 64 * bank)))
+        self.fog_haze = pygame.transform.scale(haze, (WIDTH, HEIGHT))
+
 
     def _load(self):
         for key, filename in self.FILES.items():

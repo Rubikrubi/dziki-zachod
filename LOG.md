@@ -58,3 +58,9 @@ Dodano porównanie pikseli dla wszystkich 60 plansz oraz test przypadku, w któr
 Poziomy 33–60 odbito w poziomie razem z drogowskazami, przeciwnikami, skarbami i punktami kontrolnymi. Oba odcinki prowadzą teraz w prawo; droga dalej wiedzie przez drabinę pośrodku. Układ poziomów 1–32 i rysowanie wody bez zmian. Punkty kontrolne z poprzedniego układu zgodnie z dotychczasową regułą cofają gracza do nowego startu bez utraty monet.
 
 [Zobacz aktualny start i wodę na poziomie 33](screenshots/night-build/start-i-woda.jpg).
+
+## Filtr mgły na poziomach 33–60
+
+Włączono dodatkową półprzezroczystą mgłę na wszystkich 28 nowych planszach. Filtr zmiękcza panoramę, a nad nią nadal przesuwają się istniejące smugi. Teren, woda, postacie i interfejs rysują się przed mgłą. Poziomy 1–32, kierunek przejścia i zapisy są bez zmian.
+
+[Zobacz porównanie filtra i kadry poziomów 33, 45 i 60](screenshots/night-build/filtr-mgly.jpg).

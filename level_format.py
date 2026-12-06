@@ -46,6 +46,8 @@ def read_theme(theme):
         raise ValueError("Nieprawidłowy motyw terenu.")
     if "bg" in theme and not isinstance(theme["bg"], str):
         raise ValueError("Nazwa wbudowanego tła musi być tekstem.")
+    if "fog" in theme and type(theme["fog"]) is not bool:
+        raise ValueError("Filtr mgły musi mieć wartość true lub false.")
     tint = theme.get("bg_tint")
     if tint is not None and (
         not isinstance(tint, list) or len(tint) != 3
