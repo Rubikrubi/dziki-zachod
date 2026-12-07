@@ -14,7 +14,7 @@ from levels import LEVELS, TILE
 def axis_to(error):
     return math.copysign(min(1.0, .24 + abs(error)/90),error) if abs(error)>6 else 0.0
 
-def run_route(app,index,offset=0,style=0,*,draw=False,snapshot=None,fast_run=False):
+def run_route(app,index,offset=0,style=0,*,draw=False,snapshot=None,fast_run=False,observe=None):
     random.seed(621+index)
     app.test_level=index
     game=GameSession(app,index)
@@ -112,6 +112,8 @@ def run_route(app,index,offset=0,style=0,*,draw=False,snapshot=None,fast_run=Fal
             prev_jump=frame
         now=init+round(frame*STEP*1000)
         game.update(STEP,now)
+        if observe is not None and observe(game, frame, now):
+            return game,frame,trace,not secret.active,saved_picture
         if draw and (frame%120==0 or frame==1):
             game.draw(app.screen,now)
         if snapshot and not saved_picture and mode=="upper" and x>snapshot_x and p.grounded:

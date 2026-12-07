@@ -9,6 +9,7 @@ import random
 import pygame
 
 from camera import Camera
+from checkpoint_compat import can_resume_older_checkpoint
 from effects import Crater, DefeatFx, Particle, PickupFx, Popup, Puff, Ring
 from enemies import EnemyProjectile
 from entities import Bullet, Checkpoint, Chest, CoinBox, DynamiteStick, Pickup, Shop
@@ -75,7 +76,8 @@ class GameSession(GameSessionCombatMixin, GameSessionPhysicsMixin, GameSessionDr
         if checkpoint is not None:
             self.shield_charges = min(self.shield_charges, checkpoint.get("shield_charges", self.shield_charges))
             layout_version = self.world.level.get("layout_version", 0)
-            if checkpoint.get("layout_version", 0) != layout_version:
+            if (checkpoint.get("layout_version", 0) != layout_version
+                    and not can_resume_older_checkpoint(self.world, checkpoint)):
                 # W nowym układzie stare pozycje i stan obiektów już nie pasują.
                 checkpoint = {
                     "level": level_index,

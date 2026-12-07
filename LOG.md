@@ -96,3 +96,11 @@ python main.py
 python -m pytest -q tests/test_night_levels.py tests/test_route_hints.py
 python -m pytest -q tests/test_campaign_routes.py tests/test_camera.py tests/test_water_rendering.py tests/test_fog_rendering.py tests/test_persistence.py
 ```
+
+## Odnogi, skarby i sklepy na 33–60
+
+Pozostało dokładnie 60 plansz. Dopracowane poziomy 33–60 mają grywalne opcjonalne odnogi, nie tylko tablice: skrytki za kruchą ścianą, półki dostępne ze sprężyny, ruchome podnośniki, odnogi po dachach albo przez kolejne drabiny. Na 33 drabina przy kolumnie 85 prowadzi teraz do skrytki, a sprężyna do drugiej, wyższej nagrody. Usunięto oczywiste opisy mechanik. Pozostawiono wskazanie drogi przy głównej drabinie i proporczyki dalekich lądowań.
+
+Dodano 12 sklepów w miejscach, w których warto uzupełnić zapasy przed przeszkodą albo zaopatrzyć się w dynamit do opcjonalnego skarbca. Zakup nie blokuje przejścia głównego szlaku. Nie zmieniono plansz 1–32, fizyki skoku, kamery, wody, mgły, kierunku gry ani bieżących checkpointów. Zweryfikowany zapis z poprzedniego commita gałęzi zachowuje punkt odrodzenia i zebrane wcześniej przedmioty bez zmiany formatu pliku. Z nieznanej wersji układu gra nadal wraca na start planszy, zachowując monety.
+
+[Lista odnóg i sklepów, dokładne lokalizacje i kadry z gry](ODNOGI.md). Przejścia sprawdzono automatycznymi wejściami w prawdziwej grze, bez zmieniania kolizji ani teleportowania postaci. Nie było testów z ludźmi.
