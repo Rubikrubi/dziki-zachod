@@ -43,3 +43,25 @@ Nowe drogi nie kasują starszego, sprawdzonego szlaku. Na planszach, na których
 - Nadal jest dokładnie 60 plansz i żadnych zmian w mapach 1–32. Zachowano tła, filtr mgły i regułę tafli pod niższym brzegiem. 43 ma poszerzoną nieckę z tratwą. Sprawdzono szerokość, głębokość i kolor wody.
 - Dawne checkpointy, nagrody i poziomy pozostały na swoich miejscach. Zgodność przypisana jest do dokładnych wersji plansz; obce, nieznane układy nadal wznawiają bezpiecznie od startu. Rekordy nie są resetowane. Nowe alternatywy mogą zmienić najlepszy możliwy czas.
 - Przebudowano paczkę pygbag 0.9.3 i sprawdzono, że wszystkie 60 JSON oraz kod wznawiania w niej odpowiadają checkoutowi. W lokalnym Chromium uruchomiono planszę 33 i wykonano ruch oraz skok. Nie publikowano podglądu jako publicznej gry.
+
+## Krótki pomiar wydajności przed i po
+
+W SDL dummy, przy tych samych checkpointach (33: kolumna 123, 45: 191, 60: 259),
+trzy serie po 90 zapisanych klatek: symulacja, rysowanie i prezentacja,
+bez oczekiwania na ekran. Poniżej zakres p95 z trzech prób.
+
+| Plansza | Przed | Po |
+|---|---:|---:|
+| 33 | 6,9–7,6 ms | 6,6–7,9 ms |
+| 45 | 7,5–8,4 ms | 7,1–7,4 ms |
+| 60 | 8,7–11,7 ms | 8,8–35,8 ms |
+
+Na 60 jedna próba desktopowa wyraźnie odstawała; testy działały równolegle.
+To pomiar roboczy, nie dowód przyspieszenia ani stabilnej płynności.
+
+Osobno, w bezokienkowym Chromium z programowym renderingiem, przy tym samym
+checkpointcie na 60: zakres p95 odstępów między zapisami klatki do canvas
+150–171 ms przed oraz 112–127 ms po (trzy krótkie okna po obu stronach).
+W drugim uruchomieniu szablon pygbag zmienił proporcje obrazu mimo tego samego
+okna. W tych warunkach pomiarów nie uznaję za porównanie wydajności wersji.
+Płynność i proporcje wymagają próby na docelowej przeglądarce.
