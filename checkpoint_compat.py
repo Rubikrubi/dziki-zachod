@@ -38,9 +38,47 @@ SIDE_ROUTE_LAYOUTS: dict[str, tuple[int, int]] = {
 }
 
 
+LADDER_LAYOUTS: dict[str, tuple[int, int]] = {
+    "33_mglisty_las": (1357052526, 1340756460),
+    "34_echa_pod_modra_skala": (649603694, 1771283905),
+    "35_ruchome_wydmy": (492271010, 1286787386),
+    "36_sniezny_gosciniec": (1407490284, 467643946),
+    "37_ostatni_tramwaj": (1318486420, 1119896095),
+    "38_zar_pod_siodlem": (537140906, 1976307325),
+    "39_topiel_zegarmistrza": (1298866669, 790173732),
+    "40_mosty_ponad_chmurami": (675240248, 1785543276),
+    "41_bramy_zapomnianego_fortu": (804411808, 337605531),
+    "42_serce_fabryki": (436177265, 48133836),
+    "43_trzesawisko_martwych_wierzb": (481022946, 625410437),
+    "44_blekitna_szczelina": (969188895, 120517916),
+    "45_twierdza_czarnego_kurka": (1777212639, 2071728977),
+    "46_gwiezdna_poczta": (1481988755, 1007819460),
+    "47_korony_sekwoi": (827155023, 929929941),
+    "48_grota_zelaznych_dzwonow": (1603374515, 946103723),
+    "49_czerwone_slonce_nad_saltillo": (116156540, 2019175677),
+    "50_zawieja_nad_polnocnym_torem": (190524779, 65439667),
+    "51_godzina_wilka": (682125052, 908366780),
+    "52_kuznia_pod_wulkanem": (1245991620, 52552337),
+    "53_zatopiona_straznica": (1198100471, 2105647176),
+    "54_na_krawedzi_burzy": (2138056464, 956166683),
+    "55_labirynt_zlamanych_filarow": (1920620757, 1023534920),
+    "56_prasa_o_polnocy": (1554372826, 2145337169),
+    "57_bagno_blednych_ogni": (20076452, 206149109),
+    "58_lodowe_gardlo": (1165203483, 1767896903),
+    "59_zamek_bez_bramy": (410950801, 381875173),
+    "60_ostatni_swit_nad_preria": (2104693691, 1920114199),
+}
+
 def can_resume_older_checkpoint(world, checkpoint: dict) -> bool:
-    expected = SIDE_ROUTE_LAYOUTS.get(world.level.get("id"))
-    if expected != (checkpoint.get("layout_version", 0), world.level.get("layout_version", 0)):
+    level_id = world.level.get("id")
+    old, current = checkpoint.get("layout_version", 0), world.level.get("layout_version", 0)
+    side_route = SIDE_ROUTE_LAYOUTS.get(level_id)
+    ladders = LADDER_LAYOUTS.get(level_id)
+    direct = (old, current) in (side_route, ladders)
+    # Obie aktualizacje zachowały pozycje checkpointów i istniejące nagrody.
+    chained = (side_route is not None and ladders is not None
+               and side_route == (old, ladders[0]) and ladders[1] == current)
+    if not (direct or chained):
         return False
 
     position = (checkpoint["x"], checkpoint["bottom"])

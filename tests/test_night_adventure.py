@@ -4,7 +4,7 @@ import pygame
 import pytest
 
 from app import App
-from checkpoint_compat import SIDE_ROUTE_LAYOUTS
+from checkpoint_compat import LADDER_LAYOUTS, SIDE_ROUTE_LAYOUTS
 from game_session import GameSession
 from levels import LEVELS, TILE
 
@@ -22,7 +22,9 @@ def test_exact_previous_revision_resumes_real_checkpoint_with_collected_treasure
     index = number - 1
     definition = LEVELS[index]
     world = GameSession(adventure_app, index).world
-    previous, current = SIDE_ROUTE_LAYOUTS[definition["id"]]
+    previous, current = LADDER_LAYOUTS[definition["id"]]
+    original, after_side_routes = SIDE_ROUTE_LAYOUTS[definition["id"]]
+    assert original != previous == after_side_routes
     assert previous != current == definition["layout_version"]
 
     treasure = next(item for item in world.pickups
@@ -39,6 +41,9 @@ def test_exact_previous_revision_resumes_real_checkpoint_with_collected_treasure
         assert loaded.scene_started_at - loaded.level_started_at == 54321
         assert any(cp.active and cp.x == marker.x and cp.bottom == marker.bottom
                    for cp in loaded.world.checkpoints)
+        older = GameSession(adventure_app, index, checkpoint=dict(saved, layout_version=original))
+        assert tuple(older.world.spawn) == (marker.x, marker.bottom)
+        assert older.coin_count == 17 and older.collectibles_collected == 1
 
     # Nawet rozpoznany numer układu nie autoryzuje losowego miejsca odrodzenia.
     saved.update(x=world.spawn.x + 5, bottom=world.spawn.y)

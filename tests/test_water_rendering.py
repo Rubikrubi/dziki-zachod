@@ -126,8 +126,7 @@ def test_every_night_gap_is_filled_between_both_banks_to_its_floor(water_app, in
 @pytest.mark.parametrize("index", range(32, 60), ids=range(33, 61))
 def test_world_draws_contiguous_water_inside_the_gap_only(water_app, index):
     world = GameSession(water_app, index).world
-    water = next(w for w in world.water_basins if w.rect.bottom < world.world_h
-                 and "L" in world.rows[w.rect.bottom // TILE][w.rect.left // TILE:w.rect.right // TILE])
+    water = next(w for w in world.water_basins if w.rect.bottom < world.world_h)
     basin = water.rect
     cam_x = basin.centerx - WIDTH // 2
     cam_y = basin.bottom - HEIGHT // 2
@@ -143,11 +142,8 @@ def test_world_draws_contiguous_water_inside_the_gap_only(water_app, index):
     assert pygame.image.tobytes(active.subsurface(water), "RGB") != pygame.image.tobytes(
         clear.subsurface(water), "RGB"
     )
-    col = world.rows[basin.bottom // TILE].index("L", basin.left // TILE)
-    assert active.get_at((col * TILE - cam_x + 2, y + 4)) != clear.get_at(
-        (col * TILE - cam_x + 2, y + 4)
-    )
-    below = pygame.Rect(0, y + 12, WIDTH, HEIGHT - y - 12)
+    # Przy stałym dnie efekt kończy się dokładnie na jego górnej krawędzi.
+    below = pygame.Rect(0, y, WIDTH, HEIGHT - y)
     assert pygame.image.tobytes(active.subsurface(below), "RGB") == pygame.image.tobytes(
         clear.subsurface(below), "RGB"
     )

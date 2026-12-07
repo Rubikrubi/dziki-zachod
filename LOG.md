@@ -104,3 +104,9 @@ Pozostało dokładnie 60 plansz. Dopracowane poziomy 33–60 mają grywalne opcj
 Dodano 12 sklepów w miejscach, w których warto uzupełnić zapasy przed przeszkodą albo zaopatrzyć się w dynamit do opcjonalnego skarbca. Zakup nie blokuje przejścia głównego szlaku. Nie zmieniono plansz 1–32, fizyki skoku, kamery, wody, mgły, kierunku gry ani bieżących checkpointów. Zweryfikowany zapis z poprzedniego commita gałęzi zachowuje punkt odrodzenia i zebrane wcześniej przedmioty bez zmiany formatu pliku. Z nieznanej wersji układu gra nadal wraca na start planszy, zachowując monety.
 
 [Lista odnóg i sklepów, dokładne lokalizacje i kadry z gry](ODNOGI.md). Przejścia sprawdzono automatycznymi wejściami w prawdziwej grze, bez zmieniania kolizji ani teleportowania postaci. Nie było testów z ludźmi.
+
+## Naprawa ślepych drabin na poziomach 33–60
+
+Przejrzano 107 odcinków drabin. Usunięto 10 ślepych wejść, w tym dolną drabinę w kol. 86 na poziomie 41. Do 28 drabin nad wodą przypisano dostępną półkę z nagrodą; rzędy szczebli wystające głęboko pod taflę usunięto, a otwory w dnie zamknięto. Przy 7 istniejących pustych półkach dodano skrzynie. Na 41 górna drabina w kol. 190 prowadzi do skrzyni, a odnoga ze skarbcem przy kol. 26 pozostała dostępna.
+
+[Pełny audyt wszystkich plansz i sposób sprawdzenia](DRABINY.md) · [Porównanie przed/po na poziomie 41](screenshots/night-build/drabiny-41-przed-po.jpg). Gra nadal ma 60 plansz. Nie zmieniono fizyki, kamery, położenia checkpointów, oprawy mgły ani tafli wody. Sprawdzono kontynuację ze starszych checkpointów na tej gałęzi.
