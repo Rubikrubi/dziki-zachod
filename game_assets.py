@@ -91,15 +91,6 @@ class Assets:
                 alpha = round(54 * max(0.0, 1.0 - radius) ** 2)
                 mist.set_at((x, y), (255, 225, 178, alpha))
         self.mist = pygame.transform.smoothscale(mist, (960, 172))
-        # Mgła oddziela panoramę od terenu. Stopniowanie w pionie daje
-        # łagodne przejście, a nie jednolitą zasłonę nad całym kadrem.
-        haze = pygame.Surface((1, HEIGHT), pygame.SRCALPHA)
-        for y in range(HEIGHT):
-            height = y / max(1, HEIGHT - 1)
-            bank = math.exp(-((height - 0.62) / 0.23) ** 2)
-            haze.set_at((0, y), (218, 223, 221, round(12 + 64 * bank)))
-        self.fog_haze = pygame.transform.scale(haze, (WIDTH, HEIGHT))
-
 
     def _load(self):
         for key, filename in self.FILES.items():
@@ -228,11 +219,19 @@ class Assets:
         Malowane tła nie są projektowane jako kafle, więc zwykłe powtórzenie
         dawało wyraźną pionową krawędź. Odbicie lustrzane łączy brzegi idealnie.
         """
-        key = ("bg_strip", self.background_key(theme))
+        # Wbudowane panoramy i panoramy z własnym bg_tint mają już
+        # pastelowy filtr. Włącz go także dla malowanych teł z opcją
+        # fog, bez drugiej zasłony i bez zmiany barwy samego terenu.
+        tint = None
+        if theme.get("fog") and theme.get("bg_file") and theme.get("bg_tint") is None:
+            tint = PASTEL_BG_TINTS.get(theme.get("bg"), PASTEL_BG_TINTS["bg_canyon"])
+        key = ("bg_strip", self.background_key(theme), tint)
         cache = self.custom_art if theme.get("bg_file") else self.scaled_cache
         cached = cache.get(key)
         if cached is None:
             bg = self.background_for(theme)
+            if tint is not None:
+                bg = make_pastel_background(bg, tint)
             w, h = bg.get_size()
             cached = pygame.Surface((w * 2, h)).convert()
             cached.blit(bg, (0, 0))

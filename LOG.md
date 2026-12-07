@@ -110,3 +110,17 @@ Dodano 12 sklepów w miejscach, w których warto uzupełnić zapasy przed przesz
 Przejrzano 107 odcinków drabin. Usunięto 10 ślepych wejść, w tym dolną drabinę w kol. 86 na poziomie 41. Do 28 drabin nad wodą przypisano dostępną półkę z nagrodą; rzędy szczebli wystające głęboko pod taflę usunięto, a otwory w dnie zamknięto. Przy 7 istniejących pustych półkach dodano skrzynie. Na 41 górna drabina w kol. 190 prowadzi do skrzyni, a odnoga ze skarbcem przy kol. 26 pozostała dostępna.
 
 [Pełny audyt wszystkich plansz i sposób sprawdzenia](DRABINY.md) · [Porównanie przed/po na poziomie 41](screenshots/night-build/drabiny-41-przed-po.jpg). Gra nadal ma 60 plansz. Nie zmieniono fizyki, kamery, położenia checkpointów, oprawy mgły ani tafli wody. Sprawdzono kontynuację ze starszych checkpointów na tej gałęzi.
+
+## Ten sam filtr panoramy na poziomach 1–60
+
+Na poziomach 33–60 zastąpiono osobną szarą poświatę tym samym
+pastelowym filtrem, którego używają wcześniejsze plansze. Barwa filtra
+odpowiada motywowi panoramy, a nad tłem przesuwają się te same smugi mgły.
+Filtr nie jest nakładany ponownie na tło, które ma już własną pastelową
+barwę. Nie zmieniono plansz 1–32, terenu, wody, postaci ani zapisu.
+
+Testy sprawdzają rzeczywiste piksele pełnej klatki gry oraz identyczną
+obróbkę panoramy na wszystkich 28 planszach. Klatki przed i po porównano
+w trzech pozycjach kamery na każdej planszy 33–60.
+Testy regresji: 189 zaliczonych oraz 6 podtestów.
+[Porównanie przed/po na poziomach 33, 45 i 60](screenshots/night-build/mgla-porownanie.jpg).

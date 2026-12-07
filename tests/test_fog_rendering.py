@@ -6,6 +6,7 @@ import pytest
 from app import App
 from config import HEIGHT, WIDTH
 from game_session import GameSession
+from graphics import PASTEL_BG_TINTS, make_pastel_background
 from level_format import read_theme
 from levels import LEVELS
 
@@ -23,21 +24,49 @@ def fog_app():
     pygame.quit()
 
 
+def pixels(surface, rect=None):
+    if rect is not None:
+        surface = surface.subsurface(rect)
+    return pygame.image.tobytes(surface, "RGB")
+
+
+@pytest.mark.parametrize("number", range(33, 61))
+def test_fog_uses_the_same_pastel_filter_on_every_panorama(fog_app, number):
+    theme = LEVELS[number - 1]["theme"]
+    assets = fog_app.assets
+    raw = assets.background_for(theme)
+    expected = make_pastel_background(raw, PASTEL_BG_TINTS[theme["bg"]])
+    clear = {**theme, "fog": False}
+    half = pygame.Rect(0, 0, WIDTH, HEIGHT)
+
+    # In the strip cache, filtered and unfiltered copies must not collide.
+    assert pixels(assets.background_strip(clear), half) == pixels(raw)
+    assert pixels(assets.background_strip(theme), half) == pixels(expected)
+    assert assets.terrain_tint_for(theme) == assets.terrain_tint_for(clear)
+
+
+def test_fog_does_not_double_filter_pre_tinted_backgrounds(fog_app):
+    assets = fog_app.assets
+    for theme in (LEVELS[0]["theme"], {**LEVELS[32]["theme"], "bg_tint": [211, 224, 240]}):
+        assert assets.background_strip({**theme, "fog": True}) is assets.background_strip(
+            {**theme, "fog": False}
+        )
+
+
 @pytest.mark.parametrize("number", range(33, 61))
 def test_fog_changes_background_pixels_not_opaque_tiles(fog_app, number):
-    world = GameSession(fog_app, number - 1).world
+    game = GameSession(fog_app, number - 1)
+    now = game.scene_started_at + 1900
+    world = game.world
     world.theme = dict(world.theme)
-    y = world.world_h - HEIGHT
     foggy = pygame.Surface((WIDTH, HEIGHT))
     clear = pygame.Surface((WIDTH, HEIGHT))
-    world.draw(foggy, fog_app.assets, 0, y, now=1900)
+    game.draw(foggy, now=now)
     world.theme["fog"] = False
-    world.draw(clear, fog_app.assets, 0, y, now=1900)
+    game.draw(clear, now=now)
 
-    # Above the ground there must be a visible difference; the first bottom
-    # terrain tile still covers the fog, so its interior pixels must match.
+    # Normalna kamera przy starcie i pełna klatka gry, z terenem i postacią.
     panorama = pygame.Rect(128, 132, 700, 380)
     terrain = pygame.Rect(20, HEIGHT - 25, 30, 12)
-    pixels = lambda surface, rect: pygame.image.tobytes(surface.subsurface(rect), "RGB")
     assert pixels(foggy, panorama) != pixels(clear, panorama)
     assert pixels(foggy, terrain) == pixels(clear, terrain)
