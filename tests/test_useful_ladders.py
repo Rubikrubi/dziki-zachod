@@ -80,6 +80,8 @@ SIDE_ROUTES = {
     50: [84], 51: [86], 52: [86], 53: [72, 81], 54: [84], 55: [19],
     56: [84], 57: [84], 59: [175],
 }
+# Nowy tunel nad dolną groblą (potwierdzony od startu w test_styles_54_60).
+THROUGH_LADDERS = {57: [178]}
 REMOVED = {40: 86, 41: 86, 42: 85, 43: 85, 44: 84, 45: 86,
            55: 84, 58: 84, 59: 86, 60: 84}
 
@@ -107,12 +109,12 @@ def test_every_ladder_has_an_inventoried_destination_and_no_old_drain(number):
     all_ladders = [x for x, column in enumerate(columns) for _ in re.finditer(r"L+", column)]
     main = level["night"]["upper_ladder"]
     ravine_x = RAVINES[number][0]
-    expected = [main, ravine_x] + SIDE_ROUTES.get(number, [])
+    expected = [main, ravine_x] + SIDE_ROUTES.get(number, []) + THROUGH_LADDERS.get(number, [])
     expected += [x for n, x, *_ in DECKS if n == number]
     assert sorted(all_ladders) == sorted(expected)
     assert rows[20][ravine_x] == "#" and [
         x for x, ch in enumerate(rows[20]) if x >= main and ch == "L"
-    ] == [main]
+    ] == sorted([main, *THROUGH_LADDERS.get(number, [])])
     if number in REMOVED:
         assert REMOVED[number] not in all_ladders
 

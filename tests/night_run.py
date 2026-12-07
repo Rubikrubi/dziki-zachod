@@ -14,10 +14,20 @@ from levels import LEVELS, TILE
 def axis_to(error):
     return math.copysign(min(1.0, .24 + abs(error)/90),error) if abs(error)>6 else 0.0
 
-def run_route(app,index,offset=0,style=0,*,draw=False,snapshot=None,fast_run=False,observe=None):
-    random.seed(621+index)
-    app.test_level=index
-    game=GameSession(app,index)
+def run_route(app,index,offset=0,style=0,*,draw=False,snapshot=None,fast_run=False,observe=None,resume=None):
+    """Drive the established route or continue the upper lane in a live session."""
+    if resume is None:
+        random.seed(621+index)
+        app.test_level=index
+        game=GameSession(app,index)
+        first_frame = 1
+        mode = "lower"
+    else:
+        game, last_frame = resume
+        assert game.level_index == index and not game.dead and not game.level_done
+        assert game.player.rect.centerx >= 154 * TILE
+        first_frame = last_frame + 1
+        mode = "upper"
     init=game.scene_started_at
     meta=LEVELS[index]["night"]
     upper=meta["crossings"]
@@ -27,7 +37,6 @@ def run_route(app,index,offset=0,style=0,*,draw=False,snapshot=None,fast_run=Fal
     climb_col,climb_dst=meta["upper_ladder"],13
     ladder_x=(climb_col+.5)*TILE
     climb_y=climb_dst*TILE-208
-    mode="lower"
     crossed=set()
     prev_jump=-1000
     trace=[]
@@ -35,7 +44,7 @@ def run_route(app,index,offset=0,style=0,*,draw=False,snapshot=None,fast_run=Fal
     saved_picture=False
     snapshot_x = game.world.world_w - 100 * TILE
     budget = 13000
-    for frame in range(1, budget+1):
+    for frame in range(first_frame, first_frame+budget):
         p=game.player
         x,y=p.rect.midbottom
         game.reset_frame_inputs()

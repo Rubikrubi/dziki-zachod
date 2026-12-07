@@ -124,3 +124,17 @@ obróbkę panoramy na wszystkich 28 planszach. Klatki przed i po porównano
 w trzech pozycjach kamery na każdej planszy 33–60.
 Testy regresji: 189 zaliczonych oraz 6 podtestów.
 [Porównanie przed/po na poziomach 33, 45 i 60](screenshots/night-build/mgla-porownanie.jpg).
+
+## Różnorodne drogi i ukryte komnaty 33–60
+
+Przebudowano wszystkie 28 plansz bez dodawania pozycji do kampanii.
+Nowe drogi zmieniają rytm gry: pomosty w koronach drzew, skarbce z
+osobnym wyjściem, transport w kopalni i fabryce, kolejowy wiadukt, dolna
+grobla poza głównym szybem, dachy oraz opcjonalne pojedynki z kapitanami.
+Dodano 25 ruchomych platform, 4 sprężyny, 9 skrzyń, 30 monet i drugi
+punkt dostępu na 57. Stare mapy 1–32, sterowanie, fizyka i format zapisu
+nie zmieniły się. Przed dodaniem zgodności zapisów sprawdzono dokładne
+wersje plansz, zachowanie dawnych obiektów i bezpieczne powierzchnie przy
+checkpointach. Poziomy nadal prowadzą od lewej do prawej.
+
+[Opis każdej planszy, testy i kadry](TRASY_33_60.md).

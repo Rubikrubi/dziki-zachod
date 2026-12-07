@@ -8,7 +8,7 @@ import pytest
 from app import App
 from config import WIDTH, HEIGHT
 from game_session import GameSession
-from level_format import validate_route_hints
+from level_format import valid_route_hint_anchor, validate_route_hints
 from levels import LEVELS, TILE, layout_fingerprint
 from route_hints import hint_art
 
@@ -89,7 +89,7 @@ def test_ladder_board_and_old_checkpoint_on_every_polished_level(route_app, numb
     with_sign = pygame.Surface((WIDTH, HEIGHT))
     without_sign = with_sign.copy()
     world.draw(with_sign, route_app.assets, cam_x, cam_y, now=1900)
-    world.level["route_hints"] = []
+    world.level["route_hints"] = [hint for hint in hints if hint is not board]
     world.draw(without_sign, route_app.assets, cam_x, cam_y, now=1900)
     area = hint_art("ladder").get_rect(midbottom=(x - cam_x, bottom - cam_y))
     head = pygame.Rect(area.x, area.y, area.width, 54)
@@ -105,10 +105,12 @@ def test_landing_markers_point_to_stable_high_or_wide_crossings(number):
     expected = [(far, dst) for edge, far, src, dst, _ in data["night"]["crossings"]
                 if far - edge >= 5 or src - dst >= 2]
     actual = [h for h in data["route_hints"] if h["kind"] == "landing"]
-    assert len(actual) == len(expected)
-    for (far, row), marker in zip(expected, actual):
-        assert far <= marker["col"] < far + 4
-        assert marker["row"] + 1 == row
+    for far, row in expected:
+        assert any(far <= marker["col"] < far + 4 and marker["row"] + 1 == row
+                   for marker in actual), (number, far, row)
+    # Alternatywne podejście może mieć własne oznaczenie lądowania.
+    for marker in actual:
+        assert valid_route_hint_anchor(data["rows"], marker["col"], marker["row"])
 
 
 def test_editor_retains_route_hints_on_read():

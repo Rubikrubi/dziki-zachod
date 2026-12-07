@@ -69,16 +69,58 @@ LADDER_LAYOUTS: dict[str, tuple[int, int]] = {
     "60_ostatni_swit_nad_preria": (2104693691, 1920114199),
 }
 
+# Nowe trasy mogą zachować starszy stan wyłącznie tam, gdzie stare punkty
+# i obiekty zachowały położenie, a test potwierdza bezpieczne odrodzenie.
+STYLE_LAYOUTS: dict[str, tuple[int, int]] = {
+    "33_mglisty_las": (1340756460, 275914272),
+    "34_echa_pod_modra_skala": (1771283905, 1104876303),
+    "35_ruchome_wydmy": (1286787386, 1508303011),
+    "36_sniezny_gosciniec": (467643946, 214750153),
+    "37_ostatni_tramwaj": (1119896095, 1081998655),
+    "38_zar_pod_siodlem": (1976307325, 1678065865),
+    "39_topiel_zegarmistrza": (790173732, 1447239486),
+    "40_mosty_ponad_chmurami": (1785543276, 76677374),
+    "41_bramy_zapomnianego_fortu": (337605531, 2054032885),
+    "42_serce_fabryki": (48133836, 1494804693),
+    "43_trzesawisko_martwych_wierzb": (625410437, 1314801506),
+    "44_blekitna_szczelina": (120517916, 2142738999),
+    "45_twierdza_czarnego_kurka": (2071728977, 788647332),
+    "46_gwiezdna_poczta": (1007819460, 970433519),
+    "47_korony_sekwoi": (929929941, 528859471),
+    "48_grota_zelaznych_dzwonow": (946103723, 1664861342),
+    "49_czerwone_slonce_nad_saltillo": (2019175677, 917771443),
+    "50_zawieja_nad_polnocnym_torem": (65439667, 2027088281),
+    "51_godzina_wilka": (908366780, 96021601),
+    "52_kuznia_pod_wulkanem": (52552337, 1355667438),
+    "53_zatopiona_straznica": (2105647176, 1084479115),
+    "54_na_krawedzi_burzy": (956166683, 981725487),
+    "55_labirynt_zlamanych_filarow": (1023534920, 1502253382),
+    "56_prasa_o_polnocy": (2145337169, 10489485),
+    "57_bagno_blednych_ogni": (206149109, 2060765443),
+    "58_lodowe_gardlo": (1767896903, 250374272),
+    "59_zamek_bez_bramy": (381875173, 1714584251),
+    "60_ostatni_swit_nad_preria": (1920114199, 424659185),
+}
+
+
+def _has_migration_path(level_id, old, current):
+    # Przejścia są jednokierunkowe. Dopuszczamy kilka kolejnych zgodnych
+    # wydań, ale nie następny, nieznany układ z edytora ani cofnięcie wersji.
+    editions = (SIDE_ROUTE_LAYOUTS, LADDER_LAYOUTS, STYLE_LAYOUTS)
+    candidate = old
+    for edition in editions:
+        pair = edition.get(level_id)
+        if pair is not None and candidate == pair[0]:
+            candidate = pair[1]
+            if candidate == current:
+                return True
+    return False
+
+
 def can_resume_older_checkpoint(world, checkpoint: dict) -> bool:
     level_id = world.level.get("id")
     old, current = checkpoint.get("layout_version", 0), world.level.get("layout_version", 0)
-    side_route = SIDE_ROUTE_LAYOUTS.get(level_id)
-    ladders = LADDER_LAYOUTS.get(level_id)
-    direct = (old, current) in (side_route, ladders)
-    # Obie aktualizacje zachowały pozycje checkpointów i istniejące nagrody.
-    chained = (side_route is not None and ladders is not None
-               and side_route == (old, ladders[0]) and ladders[1] == current)
-    if not (direct or chained):
+    if not _has_migration_path(level_id, old, current):
         return False
 
     position = (checkpoint["x"], checkpoint["bottom"])

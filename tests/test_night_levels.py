@@ -22,8 +22,8 @@ NEW = range(33, 61)
 
 # Udane, deterministyczne ustawienia wciskania zwykłych przycisków.
 # Format: przesunięcie wybicia (px), wariant chwili strzału/uników.
-WITNESSES = {33: (-15, 0), 51: (-15, 0), 52: (-15, 0), 53: (0, 1), 54: (-15, 0)}
-GOLD_WITNESSES = {40: (-14, 1), 44: (-15, 0), 51: (0, 0), 52: (0, 0), 53: (0, 0), 54: (0, 0)}
+WITNESSES = {33: (-15, 0), 40: (-14, 1), 44: (-14, 1), 45: (-14, 1), 51: (-15, 0), 52: (-15, 0), 53: (0, 1), 54: (-15, 0)}
+GOLD_WITNESSES = {40: (-14, 1), 44: (-14, 1), 45: (-14, 1), 51: (-10, 0), 52: (0, 0), 53: (0, 0), 54: (0, 0)}
 
 @pytest.fixture(scope="module")
 def night_app():

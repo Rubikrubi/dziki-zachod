@@ -4,7 +4,7 @@ import pygame
 import pytest
 
 from app import App
-from checkpoint_compat import LADDER_LAYOUTS, SIDE_ROUTE_LAYOUTS
+from checkpoint_compat import LADDER_LAYOUTS, SIDE_ROUTE_LAYOUTS, STYLE_LAYOUTS
 from game_session import GameSession
 from levels import LEVELS, TILE
 
@@ -25,7 +25,10 @@ def test_exact_previous_revision_resumes_real_checkpoint_with_collected_treasure
     previous, current = LADDER_LAYOUTS[definition["id"]]
     original, after_side_routes = SIDE_ROUTE_LAYOUTS[definition["id"]]
     assert original != previous == after_side_routes
-    assert previous != current == definition["layout_version"]
+    newest = definition["layout_version"]
+    assert previous != current != newest
+    assert STYLE_LAYOUTS[definition["id"]] == (current, newest)
+    versions = (original, previous, current)
 
     treasure = next(item for item in world.pickups
                     if (item.kind, int(item.x) // TILE, int(item.y) // TILE) == ("coin", 9, 28))
@@ -35,15 +38,18 @@ def test_exact_previous_revision_resumes_real_checkpoint_with_collected_treasure
             "coins": 17, "elapsed_ms": 54321,
             "collected_pickups": [{"kind": "coin", "x": treasure.x, "y": treasure.y}],
         }
-        loaded = GameSession(adventure_app, index, checkpoint=saved)
-        assert tuple(loaded.world.spawn) == (marker.x, marker.bottom)
-        assert loaded.coin_count == 17 and loaded.collectibles_collected == 1
-        assert loaded.scene_started_at - loaded.level_started_at == 54321
-        assert any(cp.active and cp.x == marker.x and cp.bottom == marker.bottom
-                   for cp in loaded.world.checkpoints)
-        older = GameSession(adventure_app, index, checkpoint=dict(saved, layout_version=original))
-        assert tuple(older.world.spawn) == (marker.x, marker.bottom)
-        assert older.coin_count == 17 and older.collectibles_collected == 1
+        for older in versions:
+            loaded = GameSession(adventure_app, index, checkpoint=dict(saved, layout_version=older))
+            assert loaded.coin_count == 17
+            assert tuple(loaded.world.spawn) == (marker.x, marker.bottom)
+            assert loaded.collectibles_collected == 1
+            assert loaded.scene_started_at - loaded.level_started_at == 54321
+            assert any(cp.active and cp.x == marker.x and cp.bottom == marker.bottom
+                       for cp in loaded.world.checkpoints)
+
+        # Nieznana wersja zawsze wraca na start, z monetami.
+        unknown = GameSession(adventure_app, index, checkpoint=dict(saved, layout_version=0))
+        assert unknown.world.spawn == world.spawn and unknown.coin_count == 17
 
     # Nawet rozpoznany numer układu nie autoryzuje losowego miejsca odrodzenia.
     saved.update(x=world.spawn.x + 5, bottom=world.spawn.y)

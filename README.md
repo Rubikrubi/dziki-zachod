@@ -143,7 +143,7 @@ Głośność poszczególnych efektów ustawia `Sounds.base_volumes` w `audio.py`
 
 Kampania prowadzi przez 60 plansz. Monety nad rozpadlinami pomagają odczytać tor skoku, a boczne półki, drabiny i windy prowadzą do dodatkowych skarbów. Przed walkami z Grizzly znajdziesz sklep z nabojami DUM-DUM. W Ostatnim Bastionie Grizzly rykiem zapowiada szarżę, która przyspiesza po utracie ponad połowy zdrowia. Na arenie można przeskoczyć między bezpiecznymi półkami.
 
-Na planszach 33–60 można odkryć boczne odnogi, ukryte skarby i sklepy. [Lista odnóg i sklepów (z podpowiedziami)](ODNOGI.md).
+Na planszach 33–60 można odkryć boczne odnogi, ukryte skarby i sklepy. [Lista odnóg i sklepów (z podpowiedziami)](ODNOGI.md). [Nowe drogi, skarbce i przeprawy na 33–60](TRASY_33_60.md).
 
 Checkpoint zapisuje amunicję, wyposażenie, czas, zbiory, pokonanych przeciwników i zniszczone ściany. Zapis ze starszego układu planszy wznawia ją od startu z zachowanym wyposażeniem i wynikiem. Zapis przypisuje wyniki do identyfikatorów plansz, więc dodanie lub przestawienie poziomu zachowuje ich powiązania.
 
