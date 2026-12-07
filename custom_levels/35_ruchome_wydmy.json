@@ -106,6 +106,18 @@
       "speed": 0.66
     }
   ],
+  "route_hints": [
+    {
+      "col": 150,
+      "row": 28,
+      "kind": "ladder"
+    },
+    {
+      "col": 287,
+      "row": 10,
+      "kind": "landing"
+    }
+  ],
   "night": {
     "motif": "pustynia",
     "tier": "średni",

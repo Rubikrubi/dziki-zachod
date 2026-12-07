@@ -16,6 +16,7 @@ from entities import Checkpoint, Chest, CoinBox, MovingPlatform, Pickup, Shop, T
 from gamemath import clamp
 from level_format import CUSTOM_BASES, level_number, normalize_base
 from level_story import LevelStory
+from route_hints import draw_route_hints
 from levels import TILE
 from tuning import DRAW_CULL_MARGIN, PLAYER_SIZE, UPGRADE_OFFERS
 from config import HEIGHT, WIDTH
@@ -607,6 +608,9 @@ class World:
             ))
             if visible.colliderect(world_rect):
                 surface.blit(img, world_rect.move(-int(cam_x), -int(cam_y)))
+
+        if self.level.get("route_hints"):
+            draw_route_hints(surface, self.level["route_hints"], int(cam_x), int(cam_y))
 
         # drabiny
         for r in self.ladders:

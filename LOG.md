@@ -82,3 +82,17 @@ Poprzednia poprawka objęła szerokość i dno, ale w 224 przepaściach z nieró
 Na poziomach 33–60 tafla biegnie od ściany do ściany tuż pod niższym brzegiem. Usunięto kaskadę, która maskowała pionową, wiszącą krawędź. Wyższa ściana nad taflą pozostaje sucha, a pod taflą nieprzezroczysta woda nadal sięga dna. Test pikseli sprawdza każdą z 392 niecek, oba kierunki różnicy wysokości oraz wiele faz animacji. Nie zmieniono plansz, kolizji ani obrażeń.
 
 [Zobacz porównanie obu układów brzegów na poziomie 33](screenshots/night-build/tafla-przy-nizszym-brzegu.jpg).
+
+## Dopracowanie czytelności poziomów 33–60
+
+- Zbadano 392 przeprawy w klatkach normalnej kamery, zaczynając od 33, 45 i 60. Stabilne lądowania mieściły się w sprawdzonych kadrach. Problemem była czytelność miejsca lądowania na tle i przejście przy środkowej drabinie, gdzie HUD nadal wskazuje w prawo. Dodano 28 tablic przed główną drabiną i 49 proporczyków przy długich lub wysokich przeskokach.
+- Dodatkowe wskazówki pokazują opcjonalną półkę i sprężynę na 33, pionową i poziomą kładkę na 45 oraz drugi brzeg długiego skoku na 60. Kolizje, mechanika, geometria terenu, ułożenie skarbów, kierunek, mgła oraz woda pozostały bez zmian. Wykorzystano styl istniejących drewnianych tablic.
+- Plansze 1–32 są bez zmian. Na 26 planszach pliki różnią się od bazy wyłącznie warstwą oznaczeń i zachowują poprzednie checkpointy. Na 40 i 54 przeniesiono trzy checkpointy spod półek za miejsce lądowania. Wszystkie trzy aktywowały się podczas powtórnego przejścia. Stary checkpoint na 40 i 54 cofa gracza do startu planszy i zachowuje monety; nowy checkpoint wznawia w swoim miejscu. Format zapisu nie zmienił się. Każda zmieniona plansza została ponownie przejrzana i pokonana od startu do mety na prawdziwej logice gry.
+- [Audyt wszystkich poziomów, lokalizacje, ograniczenia i scenariusz prób z ludźmi](AUDYT_SKOKOW.md). [Przed i po: 33](screenshots/night-build/dopracowanie-33-przed-po.jpg), [45](screenshots/night-build/dopracowanie-45-przed-po.jpg), [60](screenshots/night-build/dopracowanie-60-przed-po.jpg). Kadry parami pochodzą z identycznego stanu gry z oznaczeniami lub bez. Nie testowano z ludźmi ani na fizycznym Windowsie.
+
+Testy powtórzenia:
+```sh
+python main.py
+python -m pytest -q tests/test_night_levels.py tests/test_route_hints.py
+python -m pytest -q tests/test_campaign_routes.py tests/test_camera.py tests/test_water_rendering.py tests/test_fog_rendering.py tests/test_persistence.py
+```

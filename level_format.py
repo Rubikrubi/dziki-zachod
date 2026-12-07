@@ -166,6 +166,33 @@ def validate_story(story, rows, occupied):
                 completion=level_text(story.get("completion"), "komunikat ukończenia"))
 
 
+ROUTE_HINT_KINDS = frozenset({
+    "ladder", "bonus", "moving_x", "moving_y", "spring", "long_jump", "landing",
+})
+
+
+def valid_route_hint_anchor(rows, col, row):
+    return (0 <= row < len(rows) - 1 and 0 <= col < len(rows[row])
+            and rows[row][col] == "." and rows[row + 1][col] in "#=R")
+
+
+def validate_route_hints(raw, rows, occupied):
+    """Drogowskaz wymaga wolnego pola nad stabilnym gruntem."""
+    if not isinstance(raw, list):
+        raise ValueError("Drogowskazy muszą być listą.")
+    result, used = [], set(occupied)
+    for hint in raw:
+        col, row = level_cell(hint)
+        kind = hint.get("kind")
+        if not isinstance(kind, str) or kind not in ROUTE_HINT_KINDS:
+            raise ValueError("Nieznany rodzaj drogowskazu.")
+        if not valid_route_hint_anchor(rows, col, row) or (col, row) in used:
+            raise ValueError("Drogowskaz wymaga wolnego pola tuż nad gruntem.")
+        result.append(dict(col=col, row=row, kind=kind))
+        used.add((col, row))
+    return result
+
+
 def validate_level(data, path: Path, base: Path, *, default_id=None) -> dict:
     """Validate and normalize the fields consumed by both the editor and the game."""
     if not isinstance(data, dict):
@@ -218,6 +245,8 @@ def validate_level(data, path: Path, base: Path, *, default_id=None) -> dict:
     settings = [{"col": col, "row": row, "speed": speed} for (col, row), speed in speeds.items()]
     level = dict(data, id=identifier, name=name,
                  rows=rows, theme=theme, custom_objects=objects, enemy_settings=settings)
+    if "route_hints" in data:
+        level["route_hints"] = validate_route_hints(data["route_hints"], rows, occupied)
     if "story" in data:
         level["story"] = validate_story(data["story"], rows, occupied)
     return level

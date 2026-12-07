@@ -106,6 +106,13 @@
       "speed": 0.69
     }
   ],
+  "route_hints": [
+    {
+      "col": 149,
+      "row": 28,
+      "kind": "ladder"
+    }
+  ],
   "night": {
     "motif": "lawa",
     "tier": "średni",

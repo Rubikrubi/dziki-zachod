@@ -106,6 +106,18 @@
       "speed": 0.73
     }
   ],
+  "route_hints": [
+    {
+      "col": 150,
+      "row": 28,
+      "kind": "ladder"
+    },
+    {
+      "col": 255,
+      "row": 11,
+      "kind": "landing"
+    }
+  ],
   "night": {
     "motif": "fabryka",
     "tier": "trudny",

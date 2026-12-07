@@ -17,7 +17,7 @@ import pygame
 
 from level_format import (
     DEFAULT_HEIGHT, DEFAULT_WIDTH, MAX_HEIGHT, MAX_WIDTH, MIN_HEIGHT, MIN_WIDTH,
-    CUSTOM_BASES, asset_path, level_number, level_text, read_level, slugify, validate_level,
+    CUSTOM_BASES, asset_path, level_number, level_text, read_level, slugify, valid_route_hint_anchor, validate_level,
 )
 from interface import draw_panel, shorten, wrap_lines
 from save_data import save_lock, write_json
@@ -205,6 +205,7 @@ class Editor:
         self.current_path: Path | None = None
         self.current_file_bytes: bytes | None = None
         self.story: dict | None = None
+        self.route_hints: list[dict] = []
         self.tile_theme = "sand"
         self.background_name = BACKGROUND_OPTIONS[0][0]
         self.custom_background_source: str | None = None
@@ -1424,6 +1425,7 @@ class Editor:
             "background_tint": theme.get("bg_tint"),
             "background_fog": theme.get("fog", False),
             "story": data.get("story"),
+            "route_hints": data.get("route_hints", []),
             "custom_definitions": custom_definitions, "enemy_speeds": enemy_speeds,
         }
 
@@ -1467,6 +1469,13 @@ class Editor:
         document = {"format": 1, "id": level_id, "name": self.level_name.strip(), "theme": theme, "rows": rows, "custom_objects": custom_objects, "enemy_settings": enemy_settings, "editor": {"custom_definitions": definitions, "generator": "generator_poziomow.py"}}
         if self.story is not None:
             document["story"] = self.story
+        # Zachowaj oznakowanie, chyba że przy edycji usunięto grunt lub
+        # zajęto jego pole. Drogowskazy nie są elementem kolizji.
+        if self.route_hints:
+            document["route_hints"] = [
+                h for h in self.route_hints
+                if valid_route_hint_anchor(self.grid, h["col"], h["row"])
+            ]
         return document
 
     @staticmethod
@@ -1554,6 +1563,7 @@ class Editor:
             self.background_tint = state["background_tint"]
             self.background_fog = state["background_fog"]
             self.story = state["story"]
+            self.route_hints = state["route_hints"]
             self.custom_definitions = state["custom_definitions"]
             self.enemy_speeds = state["enemy_speeds"]
             if path.resolve().parent == CUSTOM_LEVELS_DIR.resolve():
@@ -1590,6 +1600,7 @@ class Editor:
         self.background_fog = False
         self.current_file_bytes = None
         self.story = None
+        self.route_hints = []
         self.custom_definitions.clear(); self.create_default_grid(); self.category = "Inne"; self.selected = "P"; self.enemy_speed = 1.0; self.palette_scroll = 0
         self.painting = None; self.shape_start = self.shape_end = None; self.active_text = None
         self.dirty = False; self.status = "Utworzono nową planszę."; self.update_caption()

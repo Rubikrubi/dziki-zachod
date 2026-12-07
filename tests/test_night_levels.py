@@ -109,6 +109,9 @@ def test_night_layout_and_route(night_app, number):
     assert 60 <= frames * STEP_SECONDS <= 180
     assert bonus, "Nie zebrano żadnego dodatkowego skarbu z wysokiej półki."
     assert any(cp.active for cp in finished.world.checkpoints)
+    # Te plakaty leżały pod półką, a zwykłe przejście mijało je górą.
+    moved_cols = {40: {229, 260}, 54: {263}}.get(number, set())
+    assert moved_cols <= {int(cp.x) // 64 for cp in finished.world.checkpoints if cp.active}
 
 
 @pytest.mark.parametrize("number", NEW)

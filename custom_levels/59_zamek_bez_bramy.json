@@ -116,6 +116,28 @@
       "speed": 0.9
     }
   ],
+  "route_hints": [
+    {
+      "col": 149,
+      "row": 28,
+      "kind": "ladder"
+    },
+    {
+      "col": 188,
+      "row": 9,
+      "kind": "landing"
+    },
+    {
+      "col": 219,
+      "row": 8,
+      "kind": "landing"
+    },
+    {
+      "col": 240,
+      "row": 8,
+      "kind": "landing"
+    }
+  ],
   "night": {
     "motif": "zamek",
     "tier": "bardzo trudny",

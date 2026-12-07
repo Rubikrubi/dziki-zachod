@@ -106,6 +106,18 @@
       "speed": 0.67
     }
   ],
+  "route_hints": [
+    {
+      "col": 149,
+      "row": 28,
+      "kind": "ladder"
+    },
+    {
+      "col": 236,
+      "row": 11,
+      "kind": "landing"
+    }
+  ],
   "night": {
     "motif": "śnieg",
     "tier": "średni",

@@ -116,6 +116,28 @@
       "speed": 0.84
     }
   ],
+  "route_hints": [
+    {
+      "col": 150,
+      "row": 28,
+      "kind": "ladder"
+    },
+    {
+      "col": 202,
+      "row": 15,
+      "kind": "landing"
+    },
+    {
+      "col": 234,
+      "row": 12,
+      "kind": "landing"
+    },
+    {
+      "col": 272,
+      "row": 11,
+      "kind": "landing"
+    }
+  ],
   "night": {
     "motif": "podwodny",
     "tier": "bardzo trudny",

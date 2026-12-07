@@ -116,6 +116,28 @@
       "speed": 0.88
     }
   ],
+  "route_hints": [
+    {
+      "col": 149,
+      "row": 28,
+      "kind": "ladder"
+    },
+    {
+      "col": 190,
+      "row": 14,
+      "kind": "landing"
+    },
+    {
+      "col": 223,
+      "row": 15,
+      "kind": "landing"
+    },
+    {
+      "col": 255,
+      "row": 14,
+      "kind": "landing"
+    }
+  ],
   "night": {
     "motif": "bagno",
     "tier": "bardzo trudny",

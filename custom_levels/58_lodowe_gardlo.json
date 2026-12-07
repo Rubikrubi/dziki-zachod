@@ -116,6 +116,23 @@
       "speed": 0.89
     }
   ],
+  "route_hints": [
+    {
+      "col": 149,
+      "row": 28,
+      "kind": "ladder"
+    },
+    {
+      "col": 187,
+      "row": 10,
+      "kind": "landing"
+    },
+    {
+      "col": 222,
+      "row": 11,
+      "kind": "landing"
+    }
+  ],
   "night": {
     "motif": "lodowiec",
     "tier": "bardzo trudny",

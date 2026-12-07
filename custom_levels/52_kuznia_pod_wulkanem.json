@@ -116,6 +116,28 @@
       "speed": 0.83
     }
   ],
+  "route_hints": [
+    {
+      "col": 150,
+      "row": 28,
+      "kind": "ladder"
+    },
+    {
+      "col": 174,
+      "row": 12,
+      "kind": "landing"
+    },
+    {
+      "col": 187,
+      "row": 10,
+      "kind": "landing"
+    },
+    {
+      "col": 240,
+      "row": 11,
+      "kind": "landing"
+    }
+  ],
   "night": {
     "motif": "lawa",
     "tier": "bardzo trudny",

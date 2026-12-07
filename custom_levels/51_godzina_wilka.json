@@ -116,6 +116,18 @@
       "speed": 0.82
     }
   ],
+  "route_hints": [
+    {
+      "col": 150,
+      "row": 28,
+      "kind": "ladder"
+    },
+    {
+      "col": 272,
+      "row": 12,
+      "kind": "landing"
+    }
+  ],
   "night": {
     "motif": "miasto",
     "tier": "bardzo trudny",

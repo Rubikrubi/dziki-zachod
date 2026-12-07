@@ -106,6 +106,28 @@
       "speed": 0.64
     }
   ],
+  "route_hints": [
+    {
+      "col": 150,
+      "row": 28,
+      "kind": "ladder"
+    },
+    {
+      "col": 159,
+      "row": 12,
+      "kind": "bonus"
+    },
+    {
+      "col": 259,
+      "row": 9,
+      "kind": "spring"
+    },
+    {
+      "col": 200,
+      "row": 11,
+      "kind": "landing"
+    }
+  ],
   "night": {
     "motif": "las",
     "tier": "średni",

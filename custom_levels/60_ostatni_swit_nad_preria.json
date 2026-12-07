@@ -116,6 +116,38 @@
       "speed": 0.91
     }
   ],
+  "route_hints": [
+    {
+      "col": 149,
+      "row": 28,
+      "kind": "ladder"
+    },
+    {
+      "col": 229,
+      "row": 11,
+      "kind": "long_jump"
+    },
+    {
+      "col": 189,
+      "row": 13,
+      "kind": "landing"
+    },
+    {
+      "col": 203,
+      "row": 11,
+      "kind": "landing"
+    },
+    {
+      "col": 223,
+      "row": 11,
+      "kind": "landing"
+    },
+    {
+      "col": 237,
+      "row": 11,
+      "kind": "landing"
+    }
+  ],
   "night": {
     "motif": "kosmos",
     "tier": "bardzo trudny",
