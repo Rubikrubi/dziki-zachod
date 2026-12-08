@@ -22,6 +22,7 @@ from ui_layout import (
     SHOP_PANEL_RECT, SHOP_ROW_RECTS, format_coins, format_level_time,
 )
 from graphics import danger_vignette, world_rect_to_screen
+from atmosphere import Atmosphere, draw_grain, draw_letterbox, letterbox_amount
 
 # Częstości wstrząsu kadru (rad/s): ok. 14 i 17 Hz — wyraźne drgnięcie,
 # które przy 60 kl./s nadal jest płynnym ruchem, a nie migotaniem.
@@ -340,6 +341,15 @@ class GameSessionDrawMixin:
         surface.blit(hint, hint.get_rect(midbottom=(panel.centerx, panel.bottom - 15)))
 
     # ---- rysowanie ----
+    def atmosphere(self) -> Atmosphere:
+        """Atmosfera bieżącej sceny (budowana raz na świat)."""
+        atm = getattr(self, "_atmosphere", None)
+        if atm is None or getattr(self, "_atmosphere_world", None) is not self.world:
+            atm = Atmosphere(self.world)
+            self._atmosphere = atm
+            self._atmosphere_world = self.world
+        return atm
+
     def draw(self, surface, now: int | None = None):
         now = self.now() if now is None else now
         shake = self.shake_amplitude(now)
@@ -361,6 +371,8 @@ class GameSessionDrawMixin:
         cam_x, cam_y = float(round(cam_x)), float(round(cam_y))
 
         self.world.draw(surface, self.assets, cam_x, cam_y, now, birds=self.birds)
+        atmosphere = self.atmosphere()
+        atmosphere.draw_glints(self.world, surface, cam_x, cam_y, now)
         self.draw_craters(surface, cam_x, cam_y)
         draw_area = pygame.Rect(
             int(cam_x) - DRAW_CULL_MARGIN,
@@ -436,6 +448,10 @@ class GameSessionDrawMixin:
                 pygame.draw.line(flash, (255, 226, 150, int(170 * k)), c, (c[0] + dx, c[1] + dy), 3)
             surface.blit(flash, (int(mx - flash.get_width() / 2), int(my - flash.get_height() / 2)))
 
+        # Dynamiczne światło: pociski, błyski luf, lonty i wybuchy rozjaśniają
+        # otoczenie addytywnie (w ciemnych lokacjach mocniej).
+        atmosphere.draw_world_lights(self, surface, cam_x, cam_y, now)
+
         # unoszące się drobinki pyłu w powietrzu
         dust = self._dust_layer
         dust.fill((0, 0, 0, 0))
@@ -460,11 +476,20 @@ class GameSessionDrawMixin:
             surface.blit(txt, (int(popup.x - cam_x - txt.get_width()/2),
                                int(popup.y - rise - cam_y - txt.get_height() + 4)))
 
-        # Winieta domyka kadr, zachowując paletę danej lokacji.
-        surface.blit(self.app.vignette, (0, 0))
-
         # Ostatnie serce: brzegi kadru pulsują czerwienią w rytmie bicia serca.
         reduced_effects = self.app.save.get("reduced_shake", False)
+
+        # Pierwszy plan z głębszą paralaksą, potem korekcja barw lokacji.
+        atmosphere.draw_foreground(surface, cam_x, cam_y, self.world.world_h)
+        atmosphere.draw_grade(surface)
+
+        # Promienie słońca w dziennych, otwartych lokacjach.
+        atmosphere.draw_sky_light(surface, now, reduced_effects)
+
+        # Winieta domyka kadr, zachowując paletę danej lokacji.
+        surface.blit(self.app.vignette, (0, 0))
+        # Delikatne ziarno filmowe (przy ograniczonych efektach — nieruchome).
+        draw_grain(surface, now, animated=not reduced_effects)
         if self.hearts == 1 and self.max_hearts > 1 and not (self.dead or self.level_done):
             danger = danger_vignette(WIDTH, HEIGHT)
             # Ustawienie „mniej wstrząsów” wyłącza też pulsowanie — zostaje
@@ -492,6 +517,17 @@ class GameSessionDrawMixin:
             combat_flash = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
             combat_flash.fill((*self.combat_flash_color, int(38 * remaining)))
             surface.blit(combat_flash, (0, 0))
+
+        # Kinowe pasy: wejście na poziom i jego finał.
+        caption = None
+        if not self.level_done:
+            caption = self.app.outline_text(
+                "type", f"ROZDZIAŁ {self.level_index + 1}   ·   {self.world.level['name']}",
+                (236, 196, 116), 1)
+        draw_letterbox(surface, letterbox_amount(
+            max(0, now - self.scene_started_at),
+            (RESULT_CARD_MS - (self.transition_at - now)) if self.level_done else None,
+        ), caption)
 
         self.draw_goal_hint(surface, cam_x, cam_y, now)
         self.draw_hud(surface, now)
