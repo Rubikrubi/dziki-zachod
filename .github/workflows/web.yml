@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: pages
@@ -44,14 +44,26 @@ jobs:
       - name: Budowanie (pygbag)
         run: python -m pygbag --build --title "Dziki Zachód" web/dziki-zachod
 
-      - name: Publikacja na gałęzi gh-pages
+      - name: Dołączenie muzyki i sprawdzenie paczki
         run: |
           cp web/muzyka/theme.mp3 web/dziki-zachod/build/web/theme.mp3
-          cd web/dziki-zachod/build/web
-          touch .nojekyll
-          git init -q -b gh-pages
-          git config user.name "Rubikrubi"
-          git config user.email "169043105+Rubikrubi@users.noreply.github.com"
-          git add -A
-          git commit -q -m "deploy: wersja przeglądarkowa ${GITHUB_SHA::7}"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+          test -s web/dziki-zachod/build/web/index.html
+          test -s web/dziki-zachod/build/web/theme.mp3
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dziki-zachod/build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publikacja na GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
