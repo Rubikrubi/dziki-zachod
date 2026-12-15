@@ -284,9 +284,8 @@ def test_crater_opening_animation_renders(app):
     game.draw_craters(surface, 100000, 0, now=5000)  # poza kadrem — culling
 
 
-def test_foreground_strip_is_deterministic():
-    atmosphere._foreground_cache.clear()
-    first = pygame.image.tobytes(atmosphere.foreground_strip("desert"), "RGBA")
-    atmosphere._foreground_cache.clear()
-    second = pygame.image.tobytes(atmosphere.foreground_strip("desert"), "RGBA")
-    assert first == second
+def test_no_foreground_silhouettes_at_bottom():
+    # Czarne sylwetki pierwszego planu (kaktusy, kamienie, trójkąty)
+    # przy dolnej krawędzi kadru zostały usunięte ze wszystkich poziomów.
+    assert not hasattr(atmosphere, "foreground_strip")
+    assert not hasattr(atmosphere.Atmosphere, "draw_foreground")

@@ -524,8 +524,7 @@ class GameSessionDrawMixin:
         # Ostatnie serce: brzegi kadru pulsują czerwienią w rytmie bicia serca.
         reduced_effects = self.app.save.get("reduced_shake", False)
 
-        # Pierwszy plan z głębszą paralaksą, potem korekcja barw lokacji.
-        atmosphere.draw_foreground(surface, cam_x, cam_y, self.world.world_h)
+        # Korekcja barw lokacji.
         atmosphere.draw_grade(surface)
 
         # Promienie słońca w dziennych, otwartych lokacjach.

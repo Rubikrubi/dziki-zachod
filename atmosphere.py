@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import math
 import random
-import zlib
 
 import pygame
 
@@ -31,7 +30,6 @@ _rays_cache: dict[tuple[int, int], pygame.Surface] = {}
 _bars_cache: dict[tuple[int, int], pygame.Surface] = {}
 _grain_cache: dict[tuple[int, int], pygame.Surface] = {}
 _grade_cache: dict[tuple, pygame.Surface] = {}
-_foreground_cache: dict[tuple, pygame.Surface] = {}
 _glint_cache: dict[tuple[int, int], pygame.Surface] = {}
 
 # Ziarno filmowe: krycie (0-255) i co ile ms ziarno „przeskakuje”.
@@ -42,11 +40,6 @@ GRAIN_TILE = 192
 GLINT_CYCLE_MS = 2600
 GLINT_MS = 340
 GLINT_KINDS = ("coin", "gem", "artifact")
-# Pierwszy plan: sylwetki przy dolnej krawędzi przesuwane szybciej niż teren.
-FOREGROUND_PARALLAX = 1.35
-FOREGROUND_HEIGHT = 84
-FOREGROUND_ALPHA = 210
-
 # Korekcja barw lokacji: mnożnik RGB (lekko ociepla lub ochładza kadr)
 # oraz addytywne „podniesienie cieni”, które nadaje obrazowi filmowy ton.
 GRADES = {
@@ -204,22 +197,6 @@ class Atmosphere:
         else:
             self.grade = "desert"
 
-    def draw_foreground(self, surface, cam_x: float, cam_y: float, world_h: float):
-        """Sylwetki pierwszego planu przy dolnej krawędzi kadru.
-
-        Przesuwają się w poziomie szybciej niż teren, co
-        buduje głębię sceny bez zasłaniania postaci.
-        """
-        w, h = surface.get_size()
-        strip = foreground_strip(self.grade)
-        bob = 0  # pionowa paralaksa dawała skoki przy zawijaniu
-        y = int(h - strip.get_height() + 20 + bob)
-        sw = strip.get_width()
-        ox = int(cam_x * FOREGROUND_PARALLAX) % sw
-        surface.blit(strip, (-ox, y))
-        if sw - ox < w:
-            surface.blit(strip, (sw - ox, y))
-
     def draw_glints(self, world, surface, cam_x: float, cam_y: float, now: int):
         """Przelotne błyski na monetach, klejnotach i artefaktach."""
         w, h = surface.get_size()
@@ -348,53 +325,3 @@ def draw_glint(surface, x: float, y: float, size: float, k: float):
     surface.blit(spark, (int(x) - c[0], int(y) - c[1]), special_flags=pygame.BLEND_ADD)
 
 
-def foreground_strip(kind: str, height: int = FOREGROUND_HEIGHT) -> pygame.Surface:
-    """Pasek sylwetek pierwszego planu (kamienie, trawa, kaktusy, stalagmity)."""
-    key = (kind, height)
-    surf = _foreground_cache.get(key)
-    if surf is not None:
-        return surf
-    width = 1600
-    # Stały seed per rodzaj: hash() zmienia się między uruchomieniami
-    # (PYTHONHASHSEED), więc układ sylwetek losował się co start gry.
-    rng = random.Random(zlib.crc32(kind.encode("utf-8")) & 0xFFFF)
-    surf = pygame.Surface((width, height), pygame.SRCALPHA)
-    col = {"night": (10, 10, 24), "underground": (18, 12, 8), "snow": (34, 40, 52)}.get(kind, (36, 20, 12))
-    x = rng.randint(30, 120)
-    while x < width - 60:
-        choice = rng.random()
-        base = height
-        if kind == "underground" and choice < 0.45:
-            w = rng.randint(18, 34)
-            h = rng.randint(34, height - 8)
-            pygame.draw.polygon(surf, col, [(x - w, base), (x - 2, base - h), (x + 2, base - h), (x + w, base)])
-        elif kind in ("desert", "night") and choice < 0.28:
-            h = rng.randint(46, height - 6)
-            w = rng.randint(12, 17)
-            pygame.draw.rect(surf, col, (x - w // 2, base - h, w, h), border_radius=w // 2)
-            for side in (-1, 1):
-                if rng.random() < 0.8:
-                    ay = base - rng.randint(int(h * .35), int(h * .7))
-                    ah = rng.randint(12, 22)
-                    ax = x + side * (w // 2 + 9)
-                    pygame.draw.rect(surf, col, (min(x, ax) - (w // 2 if side < 0 else -w // 2 + 4), ay, 14, 9))
-                    pygame.draw.rect(surf, col, (ax - 5, ay - ah, 10, ah + 6), border_radius=5)
-        elif choice < 0.65:
-            w = rng.randint(40, 90)
-            h = rng.randint(18, 42)
-            pygame.draw.ellipse(surf, col, (x - w // 2, base - h, w, h * 2))
-        else:
-            for _ in range(rng.randint(5, 9)):
-                gx = x + rng.randint(-18, 18)
-                gh = rng.randint(14, 34)
-                pygame.draw.line(surf, col, (gx, base), (gx + rng.randint(-10, 10), base - gh), 3)
-        x += rng.randint(140, 320)
-    # Miękkie przyciemnienie od dołu spaja sylwetki z krawędzią kadru.
-    shade = pygame.Surface((width, height), pygame.SRCALPHA)
-    for y in range(height):
-        a = int(110 * (y / height) ** 2)
-        shade.fill((*col, a), (0, y, width, 1))
-    surf.blit(shade, (0, 0))
-    surf.set_alpha(FOREGROUND_ALPHA)
-    _foreground_cache[key] = surf
-    return surf
