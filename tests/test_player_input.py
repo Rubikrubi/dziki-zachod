@@ -76,3 +76,14 @@ def test_up_holds_jump_but_only_space_counts_as_hop():
 
     hopping = read(idle_game(jump_pressed=True, space_pressed=True), pygame.K_SPACE)
     assert hopping.jump_held and hopping.hop_pressed and not hopping.up
+
+
+@pytest.mark.parametrize("vertical", [
+    {"pad_axis_y": -0.8},
+    {"pad_hat_y": 1},
+])
+def test_pad_up_is_climb_only_and_does_not_extend_jump(vertical):
+    climbing = read(idle_game(**vertical))
+    assert climbing.up and not climbing.jump_held and not climbing.hop_held
+    hopping = read(idle_game(pad_jump_held=True, **vertical))
+    assert hopping.up and hopping.jump_held and hopping.hop_held

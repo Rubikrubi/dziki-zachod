@@ -242,3 +242,81 @@ def test_player_can_clear_a_three_tile_pit_using_fixed_steps(app):
             game.update(STEP_SECONDS, game.scene_started_at + round(frame * 1000 * STEP_SECONDS))
     assert player.rect.centerx > 960
     assert player.rect.bottom <= 320 and game.hearts == 3
+
+
+def ladder_intersection(game):
+    rows = ["." * 40 for _ in range(10)]
+    rows[3] = "." * 10 + "L" + "." * 29
+    rows[4] = "." * 9 + "---" + "." * 28
+    rows[5] = "." * 10 + "L" + "." * 29
+    rows[8] = "#" * 40
+    game.world = World({"name": "Drabina", "rows": rows, "theme": {"tile": "sand"}}, 0)
+    platform = next(iter(game.world.one_way_near(pygame.Rect(620, 150, 100, 145), 70)))
+    game.player.teleport(10 * TILE + TILE // 2, platform.top)
+    game.player.grounded = True
+
+
+@pytest.mark.parametrize("controller", ["key", "pad"])
+@pytest.mark.parametrize("direction", ["up", "down"])
+def test_explicit_hop_overrides_new_ladder_grip(app, controller, direction):
+    game = GameSession(app)
+    ladder_intersection(game)
+    player = game.player
+    assert player.rect.collidelist(game.world.ladders) != -1
+    assert player._stands_on_ledge(game)
+    if controller == "pad":
+        game.pad_hat_y = 1 if direction == "up" else -1
+        held = defaultdict(bool)
+        event = pygame.event.Event(pygame.JOYBUTTONDOWN, button=0)
+    else:
+        key = pygame.K_UP if direction == "up" else pygame.K_DOWN
+        held = defaultdict(bool, {key: True, pygame.K_SPACE: True})
+        event = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)
+    now = max(1000, game.scene_started_at)
+    game.handle_event(event)
+    with patch.object(pygame.key, "get_pressed", return_value=held):
+        game.update(STEP_SECONDS, now)
+        game.reset_frame_inputs()
+        # Kierunek wciąż trzymany; nie może przejąć ruchu w następnym kroku.
+        for step in range(1, 13):
+            game.update(STEP_SECONDS, now + round(1000 * step * STEP_SECONDS))
+            assert not player.on_ladder
+    if direction == "up":
+        assert player.vel.y < -350 and not player.grounded
+    else:
+        assert player.drop_through_until > now and player.vel.y > 0
+
+
+def test_releasing_pad_jump_cuts_ascent_even_when_aiming_up(app):
+    game = GameSession(app)
+    player = arena(game)
+    player.grounded = True
+    now = max(1000, game.scene_started_at)
+    game.pad_axis_y = -0.85
+    with patch.object(pygame.key, "get_pressed", return_value=defaultdict(bool)):
+        game.handle_event(pygame.event.Event(pygame.JOYBUTTONDOWN, button=0))
+        game.update(STEP_SECONDS, now)
+        full_rise = player.vel.y
+        game.reset_frame_inputs()
+        game.handle_event(pygame.event.Event(pygame.JOYBUTTONUP, button=0))
+        game.update(STEP_SECONDS, now + 8)
+    assert full_rise < game.jump_velocity * 0.9
+    assert full_rise * JUMP_CUT_FACTOR <= player.vel.y < 0
+
+
+def test_pad_tap_survives_hitstop_and_is_only_consumed_once(app):
+    game = GameSession(app)
+    player = arena(game)
+    player.grounded = True
+    app.game, app.state, app.paused = game, "game", False
+    now = max(1000, game.scene_started_at)
+    game.hitstop_until = now + 32
+    game.handle_event(pygame.event.Event(pygame.JOYBUTTONDOWN, button=0))
+    game.handle_event(pygame.event.Event(pygame.JOYBUTTONUP, button=0))
+    with patch.object(pygame.key, "get_pressed", return_value=defaultdict(bool)):
+        app.advance_game(0.004, now + 4)
+        app.advance_game(0.016, now + 20)
+        assert player.vel.y == 0 and game.jump_pressed
+        app.advance_game(0.032, now + 52)
+    assert game.jump_velocity * JUMP_CUT_FACTOR < player.vel.y < 0
+    assert not game.jump_pressed and player.jump_pressed_at < 0

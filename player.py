@@ -22,10 +22,12 @@ import pygame
 from gamemath import approach, clamp
 from tuning import (
     ACCEL, AIR_ACCEL, AIR_DRAG, AIR_LEAN_PX, AIR_TURN_ACCEL_BOOST, APEX_GRAVITY_FACTOR,
-    APEX_HANG_SPEED, BUFFER_MS, CHARACTER_PROFILES, CLIMB_SIDE_SPEED, CLIMB_SPEED, COYOTE_MS,
-    CREAM, DRAG, DROP_THROUGH_MS, EXTRA_FALL_GRAVITY, GRAVITY, HUMAN_SPRITE_SCALE,
-    HURT_REACTION_MS, IDLE_BREATH_MS, JUMP_CUT_FACTOR, JUMP_VEL, LADDER_JUMP_FACTOR,
-    LADDER_REGRAB_MS, LAND_SQUASH_MS, MAX_VEL_Y, MOVE_SPEED, PLAYER_SIZE, RED, RUN_LEAN_PX,
+    APEX_HANG_SPEED, BUFFER_MS, CHARACTER_PROFILES, CLIMB_FRAME_SECONDS, CLIMB_SIDE_SPEED,
+    CLIMB_SPEED, COYOTE_MS,
+    CREAM, DRAG, DROP_THROUGH_MS, DROP_THROUGH_NUDGE_PX, EXTRA_FALL_GRAVITY, GRAVITY, HUMAN_SPRITE_SCALE,
+    HURT_REACTION_MS, IDLE_BREATH_MS, JUMP_CUT_FACTOR, JUMP_CUT_MIN_RISE, JUMP_VEL, LADDER_JUMP_FACTOR,
+    LADDER_REGRAB_MS, LAND_SQUASH_MS, LEDGE_STAND_TOLERANCE_PX, MAX_VEL_Y, MOVE_SPEED,
+    PAD_CLIMB_DEADZONE, PAD_RUN_DEADZONE, PAD_RUN_FULL_TILT, PLAYER_SIZE, RED, RUN_LEAN_PX,
     SHOOT_POSE_MS, TURN_ACCEL_BOOST, TURN_SQUASH_MS, WALK_CYCLE_SPEED, WALK_FRAME_COUNT,
 )
 
@@ -37,15 +39,6 @@ if TYPE_CHECKING:
 # Znacznik czasu zdarzenia, które jeszcze nie nastąpiło (albo zostało zużyte).
 NEVER = -9999
 
-# Martwe strefy gałki pada: bieg reaguje wcześniej niż wejście na drabinę,
-# żeby lekkie odchylenie w pionie nie przyklejało postaci do szczebli.
-PAD_RUN_DEADZONE = 0.32
-PAD_RUN_FULL_TILT = 0.92
-PAD_CLIMB_DEADZONE = 0.38
-
-CLIMB_FRAME_SECONDS = 0.16
-# Puszczenie skoku ucina lot tylko wtedy, gdy postać wciąż wyraźnie się wznosi.
-JUMP_CUT_MIN_RISE = 150.0
 # Dopiero upadek szybszy niż ta wartość daje kurz, dźwięk i squash lądowania.
 LANDING_FX_MIN_SPEED = 260.0
 LANDING_FX_FULL_RANGE = 640.0
@@ -62,8 +55,6 @@ RUN_DUST_MIN_SPEED = 150.0
 RUN_DUST_INTERVAL = 0.13
 RUN_DUST_FIRST_DELAY = 0.04
 LEAN_RESPONSE = 12.0
-DROP_THROUGH_NUDGE_PX = 4
-LEDGE_STAND_TOLERANCE_PX = 5
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,8 +84,9 @@ class PlayerInput:
     @classmethod
     def read(cls, game: "GameSession") -> "PlayerInput":
         keys = pygame.key.get_pressed()
-        up = bool(keys[pygame.K_UP] or keys[pygame.K_w]
-                  or game.pad_axis_y < -PAD_CLIMB_DEADZONE or game.pad_hat_y > 0)
+        keyboard_up = bool(keys[pygame.K_UP] or keys[pygame.K_w])
+        up = keyboard_up or game.pad_axis_y < -PAD_CLIMB_DEADZONE or game.pad_hat_y > 0
+        hop_held = bool(keys[pygame.K_SPACE] or game.pad_jump_held)
         left = bool(keys[pygame.K_LEFT] or keys[pygame.K_a] or game.pad_hat_x < 0)
         right = bool(keys[pygame.K_RIGHT] or keys[pygame.K_d] or game.pad_hat_x > 0)
         run_strength = 1.0
@@ -111,8 +103,8 @@ class PlayerInput:
             up=up,
             down=bool(keys[pygame.K_DOWN] or keys[pygame.K_s]
                       or game.pad_axis_y > PAD_CLIMB_DEADZONE or game.pad_hat_y < 0),
-            jump_held=bool(up or keys[pygame.K_SPACE] or game.pad_jump_held),
-            hop_held=bool(keys[pygame.K_SPACE] or game.pad_jump_held),
+            jump_held=keyboard_up or hop_held,
+            hop_held=hop_held,
             jump_pressed=bool(game.jump_pressed),
             hop_pressed=bool(game.space_pressed),
             quick_tap=bool(game.quick_jump_tap),
@@ -234,6 +226,9 @@ class Player:
         self._drop_through_ledge(game, controls, now)
         self._run(game, controls, dt, now)
         jumped = self._jump(game, controls, now)
+        if (jumped and controls.hop_pressed and (controls.up or controls.down)
+                and self.rect.collidelist(game.world.ladders) != -1):
+            self.ladder_regrab_at = now + LADDER_REGRAB_MS
         self._shape_jump(controls)
         self._apply_gravity(controls, dt)
 
@@ -248,10 +243,13 @@ class Player:
         """Mnożnik prędkości: poniżej 1, dopóki trwa spowolnienie."""
         return self.slow_factor if now < self.slow_until else 1.0
 
-    def _update_ladder_grip(self, ladders: list[pygame.Rect], controls: PlayerInput, now: int):
+    def _update_ladder_grip(self, ladders: list[pygame.Rect], controls: PlayerInput, now: int) -> None:
         touching = self.rect.collidelist(ladders) != -1
+        # Na przecięciu drabiny i półki Spacja / A ma pierwszeństwo
+        # nad wejściem na drabinę, ale nadal pozwala odskoczyć z jej środka.
         if (touching and not self.on_ladder and (controls.up or controls.down)
-                and now >= self.ladder_regrab_at):
+                and not controls.hop_pressed
+                and now >= max(self.ladder_regrab_at, self.drop_through_until)):
             self.on_ladder = True
             self.jump_pressed_at = NEVER
         if self.on_ladder and not touching:

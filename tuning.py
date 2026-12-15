@@ -29,6 +29,8 @@ STOMP_BOUNCE = -430.0
 APEX_HANG_SPEED = 90.0
 APEX_GRAVITY_FACTOR = 0.55
 JUMP_CUT_FACTOR = 0.5
+# Nie ucinaj lotu tuż przy szczycie (prędkość wznoszenia w px/s).
+JUMP_CUT_MIN_RISE = 150.0
 JUMP_KEYS = (pygame.K_UP, pygame.K_w, pygame.K_SPACE)
 # Zawracanie jest szybsze niż rozpędzanie — postać nie „ślizga się” po zwrocie.
 TURN_ACCEL_BOOST = 1.6
@@ -91,10 +93,18 @@ INDIAN_GAIT = ((50.0, 15.0), (160.0, 27.0))
 INDIAN_CHARGE_GAIT = ((100.0, 32.0), (330.0, 48.0))   # szarża: zawsze długie susy
 INDIAN_WALK_LEAN_PX = 1.0
 INDIAN_RUN_LEAN_PX = 4.0    # sprite szarży jest już pochylony
+# Martwe strefy pada (0–1): pion jest mniej czuły, żeby nie łapać drabin bokiem.
+PAD_RUN_DEADZONE = 0.32
+PAD_RUN_FULL_TILT = 0.92
+PAD_CLIMB_DEADZONE = 0.38
+CLIMB_FRAME_SECONDS = 0.16
 CLIMB_SPEED = 180.0
 CLIMB_SIDE_SPEED = 110.0
 LADDER_JUMP_FACTOR = 0.75
 DROP_THROUGH_MS = 240
+# Minimalne opuszczenie stóp poza powierzchnię półki przy zejściu.
+DROP_THROUGH_NUDGE_PX = 4
+LEDGE_STAND_TOLERANCE_PX = 5
 LADDER_REGRAB_MS = 180
 
 BULLET_SPEED = 760.0
