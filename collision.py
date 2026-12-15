@@ -19,7 +19,18 @@ SolidEntry: TypeAlias = tuple[pygame.Rect, str, object]
 def sweep_fraction(start: pygame.Rect, end: pygame.Rect, target: pygame.Rect) -> float | None:
     """Return when a translating hitbox first reaches a target during a step."""
     if start.colliderect(target):
-        return 0.0
+        # Start w nakładaniu liczy się tylko, gdy ruch prowadzi w głąb
+        # celu; pocisk wystrzelony w przeciwną stronę nie trafia wroga
+        # stojącego za plecami gracza.
+        dx = end.x - start.x
+        dy = end.y - start.y
+        toward = (
+            (dx > 0 and target.centerx >= start.centerx)
+            or (dx < 0 and target.centerx <= start.centerx)
+            or (dy > 0 and target.centery >= start.centery)
+            or (dy < 0 and target.centery <= start.centery)
+        )
+        return 0.0 if toward else None
     entry, exit_ = 0.0, 1.0
     axes = (
         (start.left, start.right, end.x - start.x, target.left, target.right),

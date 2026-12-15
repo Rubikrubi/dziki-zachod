@@ -138,3 +138,37 @@ wersje plansz, zachowanie dawnych obiektów i bezpieczne powierzchnie przy
 checkpointach. Poziomy nadal prowadzą od lewej do prawej.
 
 [Opis każdej planszy, testy i kadry](TRASY_33_60.md).
+
+## Dopracowanie Muse (gałąź muse-improvements)
+
+Audyt kodu, naprawy błędów i optymalizacje bez zmiany koncepcji, fizyki
+ani formatu zapisu:
+
+- **Rozgrywka:** coyote time nie działa już po sprężynie, nadepnięciu wroga
+  ani odrzucie po trafieniu (skok nie nadpisuje wybicia); trafienie zrzuca
+  gracza z drabiny, a tarcza daje odrzut jak Gwiazda Szeryfa; wrogowie mają
+  kolizję sufitową (skorpion nie przeskakuje przez półki); pocisk nie trafia
+  wroga za plecami gracza; strzał z drabiny zachowuje kierunek wejścia;
+  typy wrogów `sidewinder`/`coyote` mają wymiary (wcześniej `KeyError`);
+  krater powstaje po zniszczeniu ścian i tylko na stałym podłożu.
+- **Menu i interfejs:** dialogi nowej gry i wyjścia startują z fokusem na
+  bezpiecznej opcji (Enter nie kasuje postępu; strzałki/Tab przełączają,
+  T potwierdza); przytrzymane klawisze nawigacji powtarzają ruch w menu;
+  hover w opcjach ustawia fokus (jeden podświetlony wiersz) i pokazuje
+  chevrony A/D; suwak głośności zapisuje dopiero po puszczeniu myszy;
+  wybór poziomu: Home/End i akumulacja delty kółka (touchpad nie przeskakuje
+  stron); alarm w HUD ma pierwszeństwo przed Gwiazdą.
+- **Grafika i efekty:** krater otwiera się animacją ~180 ms; układ sylwetek
+  pierwszego planu jest deterministyczny między uruchomieniami; długie słowa
+  w napisach łamią się zamiast wychodzić poza kartę.
+- **Wydajność:** cache kafelków wyboru poziomu (ekran 6,9 → 1,3 ms/klatkę
+  w pomiarze headless), współdzielona nakładka błysków/fade zamiast alokacji
+  1280×720 co klatkę, kurz rysowany cache'owanymi kropkami bez warstwy
+  pełnoekranowej, cache pierścieni/połysków/błysku lufy, culling efektów
+  poza kadrem. Klatka gry w pomiarze headless: ok. 6,0 → 5,5 ms (poziom 1)
+  i 6,2 → 5,5 ms (poziom 33).
+- **Zapis:** limit rozmiaru pliku (4 MiB) i długości list checkpointu,
+  pusty dokument `{}` sięga po kopię zapasową, sanitizacja także przy
+  zapisie bez baseline.
+- **Testy:** dodano `tests/test_muse_improvements.py` (23 testy regresji).
+  Stan bazowy przed zmianami: 708 testów i 99 podtestów zaliczonych.

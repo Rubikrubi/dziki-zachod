@@ -19,7 +19,7 @@ from tuning import (
     DAMAGE_FLASH_MS, DEATH_ANIM_MS, DEATH_FREEZE_MS, DEATH_POP_VEL, DEATH_RETRY_AFTER_MS,
     DEFEAT_SQUASH_LIFE,
     BOSS_KILL_HITSTOP_MS, BOSS_SLOWMO_MS, DESTRUCTIBLE_WALL_SCORE, DYNAMITE_COOLDOWN_MS, DYNAMITE_RADIUS, GOLD,
-    HITSTOP_MS, HURT_HITSTOP_MS, RED,
+    HITSTOP_MS, HURT_HITSTOP_MS, LADDER_REGRAB_MS, RED,
     SHIELD_FLASH_MS, SHOOT_POSE_MS, STOMP_BOUNCE, STOMP_BOUNCE_HELD,
 )
 
@@ -161,6 +161,19 @@ class GameSessionCombatMixin:
         self.shake(strength, 90)
         self.hitstop_until = max(self.hitstop_until, now + max(0, int(hitstop_ms)))
 
+    def _knock_player_back(self, from_x, speed_x: float, vel_y: float):
+        """Odrzut po trafieniu: zrzuca też z drabiny i kasuje coyote time.
+
+        Bez tego następny krok wspinaczki nadpisywał prędkość odrzutu
+        i gracz zostawał na drabinie mimo utraty serca, a skok w oknie
+        coyote kasował odrzut.
+        """
+        player = self.player
+        player.on_ladder = False
+        player.ladder_regrab_at = self.now() + LADDER_REGRAB_MS
+        player.vel.x = -speed_x if player.rect.centerx < from_x else speed_x
+        player.leave_ground(vel_y)
+
     def damage_player(self, from_x, respawn=False) -> bool:
         """Zadaj obrażenia graczowi. Zwraca True, gdy gracz stracił serce."""
         now = self.now()
@@ -183,8 +196,7 @@ class GameSessionCombatMixin:
             if respawn:
                 self.respawn_player()
             else:
-                self.player.vel.x = -200 if self.player.rect.centerx < from_x else 200
-                self.player.vel.y = -250
+                self._knock_player_back(from_x, 200, -250)
             return False
 
         self.damage_taken = True
@@ -202,6 +214,10 @@ class GameSessionCombatMixin:
             self.app.rumble(0.65, 130)
             if respawn:
                 self.respawn_player()
+            else:
+                # Tarcza blokuje serce, ale nie zostawia gracza w hitboxie
+                # wroga — odrzut jak przy Gwieździe Szeryfa.
+                self._knock_player_back(from_x, 200, -250)
             return False
 
         self.combo = 0
@@ -233,8 +249,7 @@ class GameSessionCombatMixin:
         if respawn:
             self.respawn_player()
         else:
-            self.player.vel.x = -260 if self.player.rect.centerx < from_x else 260
-            self.player.vel.y = -320
+            self._knock_player_back(from_x, 260, -320)
         return True
 
     def kill_enemy(self, enemy: Enemy, shot=True, hit_dir: int = 0):
@@ -297,7 +312,9 @@ class GameSessionCombatMixin:
 
     def create_crater(self, x: float, bottom: float, now: int) -> Crater | None:
         """Tworzy wyrwę na najbliższym stałym podłożu pod dynamitem."""
-        supports = [tile.rect for tile in self.world.tiles]
+        # Skruszona ściana nie jest stałym podłożem — krater na niej wisiałby
+        # w powietrzu po jej wysadzeniu.
+        supports = [tile.rect for tile in self.world.tiles if tile.kind != "destructible"]
         supports += [platform.rect for platform in self.world.platforms]
         nearby = [
             rect for rect in supports
@@ -484,7 +501,6 @@ class GameSessionCombatMixin:
         self.dust_puff(stick.x, stick.bottom - 4, 10, 330, color=(196, 176, 150), size=12.0, life=1.6)
         self.dust_puff(stick.x, stick.bottom - 26, 6, 140, color=(92, 82, 76), size=14.0, life=2.2)
         self.shake(13, 360)
-        crater = self.create_crater(stick.x, stick.bottom, self.now())
         destroyed_walls = []
         for tile in list(self.world.tiles):
             if tile.kind != "destructible":
@@ -506,6 +522,9 @@ class GameSessionCombatMixin:
                 stick.x, stick.bottom - 88, 1200, GOLD,
             )
             self.combat_feedback(stick.x, stick.bottom - 20, GOLD, 3.5)
+        # Krater dopiero po usunięciu ścian, na podłożu, które faktycznie
+        # zostało po wybuchu.
+        crater = self.create_crater(stick.x, stick.bottom, self.now())
         for e in self.world.enemies:
             if not e.active or e.type == "boss":
                 continue
@@ -556,8 +575,8 @@ class GameSessionCombatMixin:
         if falling and above and not e.no_stomp:
             # Skok trzymany w chwili nadepnięcia odbija wyżej — pozwala
             # łańcuchowo przeskakiwać po przeciwnikach.
-            self.player.vel.y = STOMP_BOUNCE_HELD if self.player.jump_was_held else STOMP_BOUNCE
-            self.player.jump_cut_armed = False
+            self.player.leave_ground(
+                STOMP_BOUNCE_HELD if self.player.jump_was_held else STOMP_BOUNCE)
             # Obłok spod butów dokładnie w miejscu nadepnięcia.
             self.dust_puff(self.player.rect.centerx, self.player.rect.bottom, 4, 115)
             e.hp -= 1

@@ -202,6 +202,11 @@ class GameSessionPhysicsMixin:
                 e.rect.bottom = solid.top
                 e.vy = 0
                 grounded = True
+            elif e.rect.colliderect(solid) and e.vy < 0 and prev.top >= solid.bottom - 12:
+                # Sufit: skaczący skorpion uderza w spód półki zamiast
+                # przelatywać przez nią i lądować na górze.
+                e.rect.top = solid.bottom
+                e.vy = 0
         if not grounded and e.vy >= 0:
             for plat in self.world.platforms:
                 r = plat.rect

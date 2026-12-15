@@ -82,10 +82,30 @@ class Ring:
         r = self.r0 + (self.r1 - self.r0) * (1.0 - (1.0 - p) ** 2)  # ease-out
         alpha = int(200 * (1.0 - p))
         w = max(1, int(self.width * (1.0 - p * 0.6)))
-        ring = pygame.Surface((int(r * 2) + 4, int(r * 2) + 4), pygame.SRCALPHA)
-        pygame.draw.circle(ring, (*self.color, alpha), ring.get_rect().center, int(r), w)
+        ring = ring_surface(int(r), tuple(self.color[:3]), alpha, w)
         surface.blit(ring, (int(self.x - cam_x - ring.get_width() / 2),
                             int(self.y - cam_y - ring.get_height() / 2)))
+
+
+_RING_SURFACES: dict[tuple, pygame.Surface] = {}
+
+
+def ring_surface(radius: int, color: tuple, alpha: int, width: int) -> pygame.Surface:
+    """Pierścień z cache (promień co 2 px, alfa kwantowana do 16 stopni).
+
+    Bez cache każdy pierścień alokował nową powierzchnię w każdej klatce.
+    """
+    radius = max(1, radius // 2 * 2)
+    level = clamp(int(alpha) >> 4, 0, 15)
+    key = (radius, color, level, width)
+    ring = _RING_SURFACES.get(key)
+    if ring is None:
+        if len(_RING_SURFACES) > 600:
+            _RING_SURFACES.clear()
+        ring = pygame.Surface((radius * 2 + 4, radius * 2 + 4), pygame.SRCALPHA)
+        pygame.draw.circle(ring, (*color, level * 17), ring.get_rect().center, radius, width)
+        _RING_SURFACES[key] = ring
+    return ring
 
 
 @dataclass
