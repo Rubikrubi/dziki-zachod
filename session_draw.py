@@ -565,6 +565,10 @@ class GameSessionDrawMixin:
             fade.fill((34, 6, 4, fade_alpha) if self.dead else (8, 5, 3, fade_alpha))
             surface.blit(fade, (0, 0))
 
+        if self.can_retry_after_death(now):
+            hint = self.app.outline_text("small", "Ponów próbę: Enter / Spacja / A", PAPER)
+            surface.blit(hint, hint.get_rect(midbottom=(WIDTH // 2, HEIGHT - 36)))
+
         if self.skills_open:
             self.app.hud.draw_skills(surface, self.acquired_skills())
         elif self.app.paused:

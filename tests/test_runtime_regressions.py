@@ -320,3 +320,53 @@ def test_pad_tap_survives_hitstop_and_is_only_consumed_once(app):
         app.advance_game(0.032, now + 52)
     assert game.jump_velocity * JUMP_CUT_FACTOR < player.vel.y < 0
     assert not game.jump_pressed and player.jump_pressed_at < 0
+
+
+def fatal_attempt(app, now):
+    game = GameSession(app, 0, score=37, hearts=2, ammo=5, coins=4)
+    app.game, app.state, app.paused = game, "game", False
+    game.hearts = 1
+    game.score += 10
+    game.invuln_until = 0
+    with patch.object(pygame.time, "get_ticks", return_value=now):
+        assert game.damage_player(game.player.rect.centerx + 50)
+    assert game.dead
+    return game
+
+
+@pytest.mark.parametrize("event_type,button", [
+    (pygame.KEYDOWN, pygame.K_SPACE),
+    (pygame.KEYDOWN, pygame.K_RETURN),
+    (pygame.JOYBUTTONDOWN, 0),
+])
+def test_death_accepts_a_new_retry_after_200_ms_without_leaking_jump(app, event_type, button):
+    now = max(1000, pygame.time.get_ticks())
+    game = fatal_attempt(app, now)
+    data = {"key": button} if event_type == pygame.KEYDOWN else {"button": button}
+    event = pygame.event.Event(event_type, **data)
+    with patch.object(app, "persist_save"), patch.object(pygame.time, "get_ticks", return_value=now + 199):
+        game.handle_event(event)
+    assert app.game is game and app.state == "game"
+    with patch.object(app, "persist_save"), patch.object(pygame.time, "get_ticks", return_value=now + 200):
+        game.handle_event(event)
+    retry = app.game
+    assert retry is not game and app.state == "game" and not retry.dead
+    assert retry.hearts == 2 and retry.score == 37 and retry.coin_count == 4
+    assert retry.player.rect.midbottom == game.level_start_spawn
+    assert not retry.jump_pressed and not retry.pad_jump_held
+    start_x = retry.player.rect.centerx
+    retry.pad_axis_x = 1.0
+    app.advance_game(0.025, now + 225)
+    assert retry.player.rect.centerx > start_x
+
+
+def test_repeated_key_does_not_skip_death_and_screen_arrives_under_one_second(app):
+    now = max(1000, pygame.time.get_ticks())
+    game = fatal_attempt(app, now)
+    with patch.object(app, "persist_save"), patch.object(pygame.time, "get_ticks", return_value=now + 201):
+        game.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE, repeat=True))
+        assert app.game is game and app.state == "game"
+        app.advance_game(STEP_SECONDS, now + 819)
+        assert app.state == "game"
+        app.advance_game(STEP_SECONDS, now + 820)
+        assert app.state == "gameover"

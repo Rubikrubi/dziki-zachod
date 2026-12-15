@@ -16,7 +16,8 @@ from gamemath import clamp, distance
 from tuning import (
     BANDIT_AIM_LEAN, BANDIT_RIG_STRIDE_PX, HUMAN_SPRITE_SCALE,
     BULLET_LIFE_MS, BULLET_SPEED, COMBAT_FLASH_MS, COMBO_MAX, COMBO_WINDOW_MS, CREAM,
-    DAMAGE_FLASH_MS, DEATH_ANIM_MS, DEATH_FREEZE_MS, DEATH_POP_VEL, DEFEAT_SQUASH_LIFE,
+    DAMAGE_FLASH_MS, DEATH_ANIM_MS, DEATH_FREEZE_MS, DEATH_POP_VEL, DEATH_RETRY_AFTER_MS,
+    DEFEAT_SQUASH_LIFE,
     BOSS_KILL_HITSTOP_MS, BOSS_SLOWMO_MS, DESTRUCTIBLE_WALL_SCORE, DYNAMITE_COOLDOWN_MS, DYNAMITE_RADIUS, GOLD,
     HITSTOP_MS, HURT_HITSTOP_MS, RED,
     SHIELD_FLASH_MS, SHOOT_POSE_MS, STOMP_BOUNCE, STOMP_BOUNCE_HELD,
@@ -219,8 +220,8 @@ class GameSessionCombatMixin:
         if self.hearts <= 0:
             self.dead = True
             self.death_at = now + DEATH_ANIM_MS
-            # Uderzenie „zamraża” kadr, po czym postać wyskakuje i spada poza
-            # ekran — porażka jest czytelna, zanim pojawi się ekran końca gry.
+            self.death_retry_at = now + DEATH_RETRY_AFTER_MS
+            # Zatrzymanie i krótki odrzut komunikują porażkę przed ponowieniem.
             self.hitstop_until = max(self.hitstop_until, now + DEATH_FREEZE_MS)
             player = self.player
             away = -1 if player.rect.centerx < from_x else 1

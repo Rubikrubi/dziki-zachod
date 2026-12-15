@@ -43,10 +43,11 @@ LEDGE_SNAP_PX = 10
 STOMP_BOUNCE_HELD = -620.0
 COIN_STREAK_MS = 900
 # Śmierć: krótkie zamrożenie, wyskok i upadek postaci poza kadr.
-DEATH_ANIM_MS = 1250
-DEATH_FREEZE_MS = 160
+DEATH_ANIM_MS = 820          # Najpóźniej wtedy pokazuje się ekran porażki.
+DEATH_RETRY_AFTER_MS = 200   # Nowe wciśnięcie nie może zlać się z trafieniem.
+DEATH_FREEZE_MS = 100
 DEATH_POP_VEL = -560.0
-DEATH_GRAVITY = 1500.0
+DEATH_GRAVITY = 2200.0      # Krótszy łuk animacji, nie grawitacja skoku.
 DEATH_SPIN_DEG = 300.0
 RESPAWN_FADE_MS = 340
 # Pokonani wrogowie: odrzut z obrotem albo spłaszczenie po nadepnięciu.

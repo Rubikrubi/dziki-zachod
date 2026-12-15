@@ -137,6 +137,7 @@ class GameSession(GameSessionCombatMixin, GameSessionPhysicsMixin, GameSessionDr
         self.level_done = False
         self.transition_at = 0
         self.death_at = 0
+        self.death_retry_at: int | None = None
         self.last_shot_at = -9999
         self.last_plant_at = -9999
         self.last_boss_hint = -9999
@@ -520,8 +521,24 @@ class GameSession(GameSessionCombatMixin, GameSessionPhysicsMixin, GameSessionDr
         self.sounds.play("click")
         return True
 
-    def handle_event(self, event):
+    def can_retry_after_death(self, now: int) -> bool:
+        return self.dead and self.death_retry_at is not None and now >= self.death_retry_at
+
+    def _handle_death_event(self, event: pygame.event.Event) -> None:
+        fresh_confirm = (
+            (event.type == pygame.KEYDOWN and not getattr(event, "repeat", False)
+             and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE))
+            or (event.type == pygame.JOYBUTTONDOWN and event.button == 0)
+        )
+        if fresh_confirm and self.app.game is self and self.can_retry_after_death(self.now()):
+            # Te same zasady punktu ponowienia, zapisu i ekwipunku co na ekranie
+            # porażki; skrót pomija tylko resztę animacji i ekran pośredni.
+            self.app.show_gameover(self)
+            self.app.retry_level()
+
+    def handle_event(self, event: pygame.event.Event) -> None:
         if self.dead:
+            self._handle_death_event(event)
             return
         if self.level_done:
             self._handle_result_screen_event(event)
