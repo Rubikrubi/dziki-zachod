@@ -145,10 +145,10 @@ def ease_out(t: float) -> float:
     return 1.0 - (1.0 - t) ** 3
 
 
-def letterbox_amount(scene_age: int, done_elapsed: int | None) -> float:
+def letterbox_amount(scene_age: int | None, done_elapsed: int | None) -> float:
     """Wysunięcie kinowych pasów (0..1) dla wieku sceny i końca poziomu."""
     amount = 0.0
-    if scene_age < LETTERBOX_IN_MS:
+    if scene_age is not None and scene_age < LETTERBOX_IN_MS:
         # Pasy są w kadrze od startu i chowają się po zniknięciu planszy tytułowej.
         hide_from = LETTERBOX_IN_MS - LETTERBOX_EASE_MS
         amount = 1.0 if scene_age < hide_from else 1.0 - ease_out((scene_age - hide_from) / LETTERBOX_EASE_MS)

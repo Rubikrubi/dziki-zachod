@@ -55,6 +55,8 @@ class GameSession(GameSessionCombatMixin, GameSessionPhysicsMixin, GameSessionDr
         checkpoint=None,
         coins=0,
         collected_collectibles=0,
+        *,
+        show_intro: bool = True,
     ):
         self.app = app
         self.step_time: int | None = None
@@ -226,6 +228,7 @@ class GameSession(GameSessionCombatMixin, GameSessionPhysicsMixin, GameSessionDr
         self.level_start_spawn = (float(self.world.spawn.x), float(self.world.spawn.y))
         self.level_start_coins = self.coin_count
         self.level_start_collectibles = self.collectibles_collected
+        self.show_intro = show_intro
         self.scene_started_at = pygame.time.get_ticks()
         star_ms = min(SHERIFF_STAR_MS, checkpoint.get("star_ms", 0)) if checkpoint is not None else 0
         self.star_until = self.scene_started_at + star_ms if star_ms else 0
@@ -234,7 +237,7 @@ class GameSession(GameSessionCombatMixin, GameSessionPhysicsMixin, GameSessionDr
         # Zegar poziomu zatrzymuje się razem z pauzą. Bez osobnego znacznika
         # wejścia do pauzy czas medalowy obejmowałby także menu opcji.
         self.pause_started_at: int | None = None
-        self.banner_until = self.scene_started_at + 1800
+        self.banner_until = self.scene_started_at + (1800 if show_intro else 0)
         self.tutorial_step = 0 if app.save.get("tutorials", True) and level_index == 0 else -1
         self.tutorial_step_started_at = self.banner_until
         self.tutorial_complete_until = 0

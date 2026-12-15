@@ -370,3 +370,40 @@ def test_repeated_key_does_not_skip_death_and_screen_arrives_under_one_second(ap
         assert app.state == "game"
         app.advance_game(STEP_SECONDS, now + 820)
         assert app.state == "gameover"
+
+
+@pytest.mark.parametrize("restart_action", ["quick_retry", "menu_restart"])
+def test_repeat_attempt_renders_playfield_without_intro_cover(app, restart_action):
+    now = max(1000, pygame.time.get_ticks())
+    with patch.object(pygame.time, "get_ticks", return_value=now), patch.dict(
+        app.save, {"reduced_shake": False}
+    ):
+        initial = GameSession(app)
+        with patch("session_draw.draw_letterbox") as letterbox:
+            initial.draw(app.screen, now)
+            letterbox.assert_called_once()
+        if restart_action == "quick_retry":
+            dead = fatal_attempt(app, now)
+            with patch.object(app, "persist_save"), patch.object(
+                pygame.time, "get_ticks", return_value=now + 200
+            ):
+                dead.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
+        else:
+            app.game = initial
+            app.restart_level()
+        attempt = app.game
+        assert attempt is not initial and not attempt.show_intro
+        with patch("session_draw.draw_letterbox") as letterbox:
+            attempt.draw(app.screen, attempt.scene_started_at)
+            letterbox.assert_not_called()
+        assert attempt.banner_until == attempt.scene_started_at
+        # A normal new scene at age 0 is covered by the black fade; retry is not.
+        assert any(pygame.transform.scale(app.screen, (4, 4)).get_at((1, 1))[:3])
+
+
+def test_reduced_effects_skip_cinematic_bars(app):
+    with patch.dict(app.save, {"reduced_shake": True}):
+        game = GameSession(app)
+        with patch("session_draw.draw_letterbox") as letterbox:
+            game.draw(app.screen, game.scene_started_at + 500)
+            letterbox.assert_not_called()

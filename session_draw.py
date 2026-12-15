@@ -518,16 +518,18 @@ class GameSessionDrawMixin:
             combat_flash.fill((*self.combat_flash_color, int(38 * remaining)))
             surface.blit(combat_flash, (0, 0))
 
-        # Kinowe pasy: wejście na poziom i jego finał.
-        caption = None
-        if not self.level_done:
-            caption = self.app.outline_text(
-                "type", f"ROZDZIAŁ {self.level_index + 1}   ·   {self.world.level['name']}",
-                (236, 196, 116), 1)
-        draw_letterbox(surface, letterbox_amount(
-            max(0, now - self.scene_started_at),
-            (RESULT_CARD_MS - (self.transition_at - now)) if self.level_done else None,
-        ), caption)
+        # Powtórka ma być czytelna od pierwszej klatki. Finał i pierwsze
+        # wejście zachowują oprawę, chyba że wybrano ograniczone efekty.
+        scene_age = max(0, now - self.scene_started_at)
+        if not reduced_effects:
+            intro_age = scene_age if self.show_intro else None
+            result_age = RESULT_CARD_MS - (self.transition_at - now) if self.level_done else None
+            amount = letterbox_amount(intro_age, result_age)
+            if amount > 0.01:
+                caption = None if self.level_done else self.app.outline_text(
+                    "type", f"ROZDZIAŁ {self.level_index + 1}   ·   {self.world.level['name']}",
+                    (236, 196, 116), 1)
+                draw_letterbox(surface, amount, caption)
 
         self.draw_goal_hint(surface, cam_x, cam_y, now)
         self.draw_hud(surface, now)
@@ -541,8 +543,7 @@ class GameSessionDrawMixin:
         # Krótki fade-in maskuje pierwszą klatkę poziomu, a fade-out wygładza
         # przejście do kolejnej planszy lub ekranu końca gry.
         fade_alpha = 0
-        scene_age = max(0, now - self.scene_started_at)
-        if scene_age < SCENE_FADE_MS:
+        if self.show_intro and scene_age < SCENE_FADE_MS:
             fade_alpha = int(255 * (1.0 - scene_age / SCENE_FADE_MS))
         respawn_age = now - self.respawn_fade_at
         if 0 <= respawn_age < RESPAWN_FADE_MS:

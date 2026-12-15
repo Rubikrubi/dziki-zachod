@@ -501,6 +501,7 @@ class App(AppMenusMixin):
             game.level_start_upgrades, checkpoint,
             game.level_start_coins,
             game.level_start_collectibles,
+            show_intro=False,
         )
         self.paused = False
         self.state = "game"
@@ -581,6 +582,7 @@ class App(AppMenusMixin):
             },
             d.get("coins", 0),
             d.get("collectibles", 0),
+            show_intro=False,
         )
         self.state = "game"
         self.paused = False
