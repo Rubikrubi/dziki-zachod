@@ -21,6 +21,7 @@ from ui_layout import (
     MEDAL_COLORS, PAUSE_BUTTON_RECTS, PAUSE_PANEL_RECT, RESULT_CARD_MS, RESULT_SKIP_AFTER_MS,
     SHOP_PANEL_RECT, SHOP_ROW_RECTS, format_coins, format_level_time,
 )
+from effects import particle_dot
 from graphics import danger_vignette, world_rect_to_screen
 from atmosphere import Atmosphere, draw_grain, draw_letterbox, letterbox_amount
 
@@ -35,6 +36,28 @@ POPUP_SHORT_TEXT = 12
 TIP_CARD_WIDTH = 420
 TIP_CARD_MARGIN = 20
 
+_MUZZLE_FLASHES: dict[tuple[int, int], pygame.Surface] = {}
+
+
+def muzzle_flash_surface(radius: int, level: int) -> pygame.Surface:
+    """Błysk lufy z cache (promień i jasność kwantowane)."""
+    key = (radius, level)
+    flash = _MUZZLE_FLASHES.get(key)
+    if flash is None:
+        if len(_MUZZLE_FLASHES) > 120:
+            _MUZZLE_FLASHES.clear()
+        k = level / 16
+        flash = pygame.Surface((radius * 2 + 10, radius * 2 + 10), pygame.SRCALPHA)
+        c = (flash.get_width() // 2, flash.get_height() // 2)
+        pygame.draw.circle(flash, (255, 190, 80, int(150 * k)), c, radius)
+        pygame.draw.circle(flash, (255, 244, 200, int(210 * k)), c, int(radius * 0.55))
+        for ang in range(0, 360, 45):
+            dx = math.cos(math.radians(ang)) * radius * 1.5
+            dy = math.sin(math.radians(ang)) * radius * 1.5
+            pygame.draw.line(flash, (255, 226, 150, int(170 * k)), c, (c[0] + dx, c[1] + dy), 3)
+        _MUZZLE_FLASHES[key] = flash
+    return flash
+
 
 class GameSessionDrawMixin:
     """Rysowanie sesji gry: świat, cienie, HUD, samouczek, wynik i pauza.
@@ -42,23 +65,43 @@ class GameSessionDrawMixin:
     Część klasy GameSession (game_session.py) — metody operują na jej stanie.
     """
 
-    def draw_craters(self, surface, cam_x: float, cam_y: float):
-        """Rysuje ciemny otwór oraz stałe pęknięcia w ziemi bez migotania."""
+    def _fullscreen_overlay(self, color) -> pygame.Surface:
+        """Współdzielona nakładka pełnoekranowa (błyski, fade).
+
+        Wcześniej każda klatka efektu alokowała nową powierzchnię 1280×720.
+        """
+        overlay = getattr(self, "_overlay_surface", None)
+        if overlay is None:
+            overlay = self._overlay_surface = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        overlay.fill(color)
+        return overlay
+
+    def draw_craters(self, surface, cam_x: float, cam_y: float, now: int = 0):
+        """Rysuje ciemny otwór oraz stałe pęknięcia w ziemi bez migotania.
+
+        Świeży krater otwiera się przez ~180 ms (skala szerokości), zamiast
+        pojawiać się skokowo w pełnym rozmiarze.
+        """
         for crater in self.craters:
             cx = int(crater.x - cam_x)
             cy = int(crater.top - cam_y)
-            width = int(crater.width)
+            if not (-160 <= cx <= WIDTH + 160 and -80 <= cy <= HEIGHT + 80):
+                continue
+            age = now - crater.created_at if now else 9999
+            opening = clamp(age / 180, 0.15, 1.0)
+            width = int(crater.width * (1.0 - (1.0 - opening) ** 2))
             outer = pygame.Rect(cx - width // 2, cy - 12, width, 34)
-            inner = pygame.Rect(cx - width // 2 + 10, cy - 5, width - 20, 25)
+            inner = pygame.Rect(cx - width // 2 + 10, cy - 5, max(4, width - 20), 25)
             pygame.draw.ellipse(surface, (91, 52, 25), outer)
             pygame.draw.ellipse(surface, (18, 11, 8), inner)
             pygame.draw.arc(surface, (189, 112, 52), outer, math.pi, math.tau, 3)
 
             crack = (79, 44, 24)
-            pygame.draw.lines(surface, crack, False, [(cx - 40, cy + 2), (cx - 57, cy - 8), (cx - 68, cy - 5)], 3)
-            pygame.draw.lines(surface, crack, False, [(cx + 38, cy + 1), (cx + 54, cy - 10), (cx + 66, cy - 7)], 3)
-            pygame.draw.lines(surface, crack, False, [(cx - 18, cy - 5), (cx - 26, cy - 16), (cx - 22, cy - 23)], 2)
-            pygame.draw.lines(surface, crack, False, [(cx + 18, cy - 5), (cx + 27, cy - 15), (cx + 24, cy - 22)], 2)
+            k = width / crater.width if crater.width else 1.0
+            pygame.draw.lines(surface, crack, False, [(cx - 40 * k, cy + 2), (cx - 57 * k, cy - 8), (cx - 68 * k, cy - 5)], 3)
+            pygame.draw.lines(surface, crack, False, [(cx + 38 * k, cy + 1), (cx + 54 * k, cy - 10), (cx + 66 * k, cy - 7)], 3)
+            pygame.draw.lines(surface, crack, False, [(cx - 18 * k, cy - 5), (cx - 26 * k, cy - 16), (cx - 22 * k, cy - 23)], 2)
+            pygame.draw.lines(surface, crack, False, [(cx + 18 * k, cy - 5), (cx + 27 * k, cy - 15), (cx + 24 * k, cy - 22)], 2)
 
     # ---- pomocnicze rysowanie ----
     def shadow_top_for(self, cx: float, feet_y: float, max_drop: float = 560.0):
@@ -373,7 +416,7 @@ class GameSessionDrawMixin:
         self.world.draw(surface, self.assets, cam_x, cam_y, now, birds=self.birds)
         atmosphere = self.atmosphere()
         atmosphere.draw_glints(self.world, surface, cam_x, cam_y, now)
-        self.draw_craters(surface, cam_x, cam_y)
+        self.draw_craters(surface, cam_x, cam_y, now)
         draw_area = pygame.Rect(
             int(cam_x) - DRAW_CULL_MARGIN,
             int(cam_y) - DRAW_CULL_MARGIN,
@@ -389,12 +432,15 @@ class GameSessionDrawMixin:
                              e.rect.width * 0.92, actor=e, now=now)
             e.draw(surface, self.assets, cam_x, cam_y, now)
         for fx in self.defeat_fx:
-            fx.draw(surface, cam_x, cam_y)
+            if draw_area.collidepoint(fx.x, fx.y):
+                fx.draw(surface, cam_x, cam_y)
 
         # pociski — smuga za pociskiem + świecący rdzeń
         for b in self.bullets:
             tx = b.rect.centerx - cam_x
             ty = b.rect.centery - cam_y
+            if not (-60 <= tx <= WIDTH + 60 and -40 <= ty <= HEIGHT + 40):
+                continue
             trail = ((235, 200, 140), (215, 175, 110), (190, 150, 95)) if not b.dumdum \
                 else ((255, 226, 120), (240, 196, 80), (214, 164, 50))
             for i, col in enumerate(trail):
@@ -410,6 +456,8 @@ class GameSessionDrawMixin:
 
         # dynamity — iskrzący lont
         for s in self.sticks:
+            if not (-60 <= s.x - cam_x <= WIDTH + 60 and -80 <= s.bottom - cam_y <= HEIGHT + 80):
+                continue
             img = self.assets.image("dynamite", 0.22)
             x = int(s.x - cam_x - img.get_width()/2)
             y = int(s.bottom - cam_y - img.get_height())
@@ -421,9 +469,11 @@ class GameSessionDrawMixin:
                 pygame.draw.circle(surface, (255, 210, 120), (sx, sy), 2)
 
         for particle in self.particles:
-            particle.draw(surface, cam_x, cam_y)
+            if draw_area.collidepoint(particle.x, particle.y):
+                particle.draw(surface, cam_x, cam_y)
         for ring in self.rings:
-            ring.draw(surface, cam_x, cam_y)
+            if draw_area.collidepoint(ring.x, ring.y):
+                ring.draw(surface, cam_x, cam_y)
 
         # gracz (cień + postać)
         p = self.player
@@ -438,26 +488,19 @@ class GameSessionDrawMixin:
             mx = self.muzzle_pos[0] - cam_x
             my = self.muzzle_pos[1] - cam_y
             r = int(7 + 11 * k)
-            flash = pygame.Surface((r * 2 + 10, r * 2 + 10), pygame.SRCALPHA)
-            c = (flash.get_width() // 2, flash.get_height() // 2)
-            pygame.draw.circle(flash, (255, 190, 80, int(150 * k)), c, r)
-            pygame.draw.circle(flash, (255, 244, 200, int(210 * k)), c, int(r * 0.55))
-            for ang in range(0, 360, 45):
-                dx = math.cos(math.radians(ang)) * r * 1.5
-                dy = math.sin(math.radians(ang)) * r * 1.5
-                pygame.draw.line(flash, (255, 226, 150, int(170 * k)), c, (c[0] + dx, c[1] + dy), 3)
+            flash = muzzle_flash_surface(r, max(1, int(k * 16)))
             surface.blit(flash, (int(mx - flash.get_width() / 2), int(my - flash.get_height() / 2)))
 
         # Dynamiczne światło: pociski, błyski luf, lonty i wybuchy rozjaśniają
         # otoczenie addytywnie (w ciemnych lokacjach mocniej).
         atmosphere.draw_world_lights(self, surface, cam_x, cam_y, now)
 
-        # unoszące się drobinki pyłu w powietrzu
-        dust = self._dust_layer
-        dust.fill((0, 0, 0, 0))
+        # Unoszące się drobinki pyłu: cache'owane kropki prosto na ekran,
+        # bez czyszczenia i blitowania pełnoekranowej warstwy co klatkę.
         for m in self.motes:
-            pygame.draw.circle(dust, (245, 232, 205, m["a"]), (int(m["x"]), int(m["y"])), int(m["r"] + 0.6))
-        surface.blit(dust, (0, 0))
+            radius = int(m["r"] + 0.6)
+            dot = particle_dot(radius, (245, 232, 205), m["a"])
+            surface.blit(dot, (int(m["x"]) - radius - 1, int(m["y"]) - radius - 1))
 
         # popupy w świecie — tekst z ciemnym obrysem dla czytelności
         for popup in self.popups:
@@ -470,9 +513,11 @@ class GameSessionDrawMixin:
             if scale > 1.01:
                 txt = pygame.transform.smoothscale(
                     txt, (int(txt.get_width() * scale), int(txt.get_height() * scale)))
-            else:
+                txt.set_alpha(int(alpha * 255))
+            elif alpha < 1.0:
+                # Kopia tylko, gdy trzeba zmienić krycie cache'owanego tekstu.
                 txt = txt.copy()
-            txt.set_alpha(int(alpha * 255))
+                txt.set_alpha(int(alpha * 255))
             surface.blit(txt, (int(popup.x - cam_x - txt.get_width()/2),
                                int(popup.y - rise - cam_y - txt.get_height() + 4)))
 
@@ -503,20 +548,20 @@ class GameSessionDrawMixin:
         # żeby serca i amunicja pozostały widoczne również w krytycznym momencie.
         flash_strength = 0.25 if reduced_effects else 1.0
         if now < self.damage_flash_until or now < self.shield_flash_until:
-            impact = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
             if now < self.damage_flash_until:
                 remaining = clamp((self.damage_flash_until - now) / DAMAGE_FLASH_MS, 0.0, 1.0)
-                impact.fill((184, 28, 22, int(108 * remaining * flash_strength)))
+                color = (184, 28, 22, int(108 * remaining * flash_strength))
             else:
                 remaining = clamp((self.shield_flash_until - now) / SHIELD_FLASH_MS, 0.0, 1.0)
-                impact.fill((255, 196, 45, int(82 * remaining * flash_strength)))
-            surface.blit(impact, (0, 0))
+                color = (255, 196, 45, int(82 * remaining * flash_strength))
+            surface.blit(self._fullscreen_overlay(color), (0, 0))
 
         if not reduced_effects and now < self.combat_flash_until:
             remaining = clamp((self.combat_flash_until - now) / COMBAT_FLASH_MS, 0.0, 1.0)
-            combat_flash = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
-            combat_flash.fill((*self.combat_flash_color, int(38 * remaining)))
-            surface.blit(combat_flash, (0, 0))
+            surface.blit(
+                self._fullscreen_overlay((*self.combat_flash_color, int(38 * remaining))),
+                (0, 0),
+            )
 
         # Powtórka ma być czytelna od pierwszej klatki. Finał i pierwsze
         # wejście zachowują oprawę, chyba że wybrano ograniczone efekty.
@@ -562,9 +607,11 @@ class GameSessionDrawMixin:
                 int(255 * clamp(1.0 - remaining / SCENE_FADE_MS, 0.0, 1.0)),
             )
         if fade_alpha > 0:
-            fade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
-            fade.fill((34, 6, 4, fade_alpha) if self.dead else (8, 5, 3, fade_alpha))
-            surface.blit(fade, (0, 0))
+            surface.blit(
+                self._fullscreen_overlay(
+                    (34, 6, 4, fade_alpha) if self.dead else (8, 5, 3, fade_alpha)),
+                (0, 0),
+            )
 
         if self.can_retry_after_death(now):
             hint = self.app.outline_text("small", "Ponów próbę: Enter / Spacja / A", PAPER)

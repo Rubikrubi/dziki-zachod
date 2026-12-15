@@ -59,11 +59,24 @@ def shorten(text, measure, width):
 
 
 def wrap_lines(text, measure, width):
-    """Wrap at word boundaries, including explicit line breaks."""
+    """Wrap at word boundaries, including explicit line breaks.
+
+    A single word wider than the line is hard-split so it cannot spill
+    outside its card/panel.
+    """
     lines = []
     for paragraph in text.splitlines():
         line = ""
         for word in paragraph.split():
+            while measure(word) > width and len(word) > 1:
+                if line:
+                    lines.append(line)
+                    line = ""
+                cut = len(word)
+                while cut > 1 and measure(word[:cut]) > width:
+                    cut -= 1
+                lines.append(word[:cut])
+                word = word[cut:]
             candidate = f"{line} {word}" if line else word
             if line and measure(candidate) > width:
                 lines.append(line)

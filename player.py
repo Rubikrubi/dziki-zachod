@@ -177,6 +177,19 @@ class Player:
     def sync_pos_from_rect(self):
         self.pos.update(self.rect.x, self.rect.y)
 
+    def leave_ground(self, vel_y: float | None = None):
+        """Wymuszone opuszczenie ziemi (sprężyna, odbicie, odrzut).
+
+        Coyote time należy do zejścia z krawędzi o własnych siłach; po
+        wymuszonym wybiciu wciśnięcie skoku nie może nadpisać prędkości
+        słabszym skokiem ani dać „podwójnego skoku” w powietrzu.
+        """
+        self.grounded = False
+        self.last_grounded_at = NEVER
+        self.jump_cut_armed = False
+        if vel_y is not None:
+            self.vel.y = vel_y
+
     def teleport(self, x, bottom):
         self.rect.centerx = int(x)
         self.rect.bottom = int(bottom)
@@ -259,7 +272,11 @@ class Player:
         factor = self._speed_factor(now)
         self.vel.y = CLIMB_SPEED * factor * controls.axis_y
         self.vel.x = CLIMB_SIDE_SPEED * factor * controls.move_x
-        self.facing = 1
+        # Kierunek patrzenia zostaje taki, z jakim gracz wszedł na drabinę
+        # (zmienia go tylko świadomy ruch w bok), żeby strzał z drabiny
+        # nie leciał zawsze w prawo.
+        if controls.move_x:
+            self.facing = 1 if controls.move_x > 0 else -1
         self.anim_lean = 0.0
         if controls.any_direction:
             self.climb_anim += dt

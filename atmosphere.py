@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 import random
+import zlib
 
 import pygame
 
@@ -31,6 +32,7 @@ _bars_cache: dict[tuple[int, int], pygame.Surface] = {}
 _grain_cache: dict[tuple[int, int], pygame.Surface] = {}
 _grade_cache: dict[tuple, pygame.Surface] = {}
 _foreground_cache: dict[tuple, pygame.Surface] = {}
+_glint_cache: dict[tuple[int, int], pygame.Surface] = {}
 
 # Ziarno filmowe: krycie (0-255) i co ile ms ziarno „przeskakuje”.
 GRAIN_ALPHA = 13
@@ -320,21 +322,29 @@ def grade_surfaces(size: tuple[int, int], grade: str) -> tuple[pygame.Surface, p
 
 
 def draw_glint(surface, x: float, y: float, size: float, k: float):
-    """Czteroramienna gwiazdka połysku (k = 0..1 jasność)."""
+    """Czteroramienna gwiazdka połysku (k = 0..1 jasność), z cache."""
     if k <= 0.02:
         return
     r = max(2, int(size * k))
-    col = (int(255 * k), int(246 * k), int(200 * k))
-    rect = pygame.Rect(0, 0, r * 2 + 4, r * 2 + 4)
-    spark = pygame.Surface(rect.size)
-    spark.fill((0, 0, 0))
-    c = rect.center
-    pygame.draw.line(spark, col, (c[0] - r, c[1]), (c[0] + r, c[1]), 2)
-    pygame.draw.line(spark, col, (c[0], c[1] - r), (c[0], c[1] + r), 2)
-    d = int(r * 0.45)
-    pygame.draw.line(spark, col, (c[0] - d, c[1] - d), (c[0] + d, c[1] + d), 1)
-    pygame.draw.line(spark, col, (c[0] - d, c[1] + d), (c[0] + d, c[1] - d), 1)
-    pygame.draw.circle(spark, col, c, max(1, r // 4))
+    level = clamp(int(k * 16), 1, 16)
+    spark = _glint_cache.get((r, level))
+    if spark is None:
+        if len(_glint_cache) > 300:
+            _glint_cache.clear()
+        brightness = level / 16
+        col = (int(255 * brightness), int(246 * brightness), int(200 * brightness))
+        rect = pygame.Rect(0, 0, r * 2 + 4, r * 2 + 4)
+        spark = pygame.Surface(rect.size)
+        spark.fill((0, 0, 0))
+        c = rect.center
+        pygame.draw.line(spark, col, (c[0] - r, c[1]), (c[0] + r, c[1]), 2)
+        pygame.draw.line(spark, col, (c[0], c[1] - r), (c[0], c[1] + r), 2)
+        d = int(r * 0.45)
+        pygame.draw.line(spark, col, (c[0] - d, c[1] - d), (c[0] + d, c[1] + d), 1)
+        pygame.draw.line(spark, col, (c[0] - d, c[1] + d), (c[0] + d, c[1] - d), 1)
+        pygame.draw.circle(spark, col, c, max(1, r // 4))
+        _glint_cache[(r, level)] = spark
+    c = spark.get_rect().center
     surface.blit(spark, (int(x) - c[0], int(y) - c[1]), special_flags=pygame.BLEND_ADD)
 
 
@@ -345,7 +355,9 @@ def foreground_strip(kind: str, height: int = FOREGROUND_HEIGHT) -> pygame.Surfa
     if surf is not None:
         return surf
     width = 1600
-    rng = random.Random(hash(kind) & 0xFFFF)
+    # Stały seed per rodzaj: hash() zmienia się między uruchomieniami
+    # (PYTHONHASHSEED), więc układ sylwetek losował się co start gry.
+    rng = random.Random(zlib.crc32(kind.encode("utf-8")) & 0xFFFF)
     surf = pygame.Surface((width, height), pygame.SRCALPHA)
     col = {"night": (10, 10, 24), "underground": (18, 12, 8), "snow": (34, 40, 52)}.get(kind, (36, 20, 12))
     x = rng.randint(30, 120)

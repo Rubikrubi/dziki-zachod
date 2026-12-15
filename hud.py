@@ -146,11 +146,13 @@ class TrailHUD:
         star_ms = game.star_remaining(now)
         status = ""
         status_color = ACCENT
-        if star_ms:
-            status = f"GWIAZDA  {(star_ms + 999) // 1000} s"
-        elif game.world.bank_alarm:
+        # Alarm ma pierwszeństwo: to informacja o zagrożeniu, a czas
+        # Gwiazdy i tak widać po poświacie postaci.
+        if game.world.bank_alarm:
             status = "ALARM"
             status_color = DANGER
+        elif star_ms:
+            status = f"GWIAZDA  {(star_ms + 999) // 1000} s"
         elif game.combo >= 2 and now < game.combo_until:
             status = f"SERIA ×{game.combo}"
         if status:

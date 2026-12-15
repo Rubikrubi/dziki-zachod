@@ -167,7 +167,6 @@ class GameSession(GameSessionCombatMixin, GameSessionPhysicsMixin, GameSessionDr
             }
             for _ in range(34)
         ]
-        self._dust_layer = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
         self.shake_until = 0
         self.shake_strength = 0
         self.shake_total_ms = 1
@@ -1370,8 +1369,7 @@ class GameSession(GameSessionCombatMixin, GameSessionPhysicsMixin, GameSessionDr
             if horizontal and crossed_top and self.player.vel.y >= 0:
                 self.player.rect.bottom = spring.top
                 self.player.sync_pos_from_rect()
-                self.player.vel.y = SPRING_VEL
-                self.player.grounded = False
+                self.player.leave_ground(SPRING_VEL)
                 self.world.spring_anim[id(spring)] = now + 220
                 self.particle_burst(self.player.rect.centerx, spring.top, CREAM, 10, 150, upward=True)
                 self.dust_puff(self.player.rect.centerx, spring.top, 4, 120)

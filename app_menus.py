@@ -174,6 +174,14 @@ class AppMenusMixin:
                 self.change_level_page(1)
             elif e.key == pygame.K_PAGEUP:
                 self.change_level_page(-1)
+            elif e.key == pygame.K_HOME:
+                if self.level_select_index != 0:
+                    self.level_select_index = 0
+                    self.sounds.play("click")
+            elif e.key == pygame.K_END:
+                if self.level_select_index != len(LEVELS) - 1:
+                    self.level_select_index = len(LEVELS) - 1
+                    self.sounds.play("click")
             elif e.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
                 self.start_replay(self.level_select_index)
         elif e.type == pygame.MOUSEMOTION:
@@ -198,8 +206,19 @@ class AppMenusMixin:
             if index is not None:
                 self.level_select_index = index
                 self.start_replay(index)
-        elif e.type == pygame.MOUSEWHEEL and e.y:
-            self.change_level_page(-1 if e.y > 0 else 1)
+        elif e.type == pygame.MOUSEWHEEL:
+            # Akumulacja delty: touchpad wysyła wiele małych zdarzeń i bez
+            # tego przeskakiwał kilka stron naraz. Zwykły notch myszy
+            # (precise_y = ±1) nadal zmienia stronę od razu.
+            delta = getattr(e, "precise_y", 0) or e.y
+            accumulated = getattr(self, "_level_wheel_delta", 0.0) + delta
+            while accumulated >= 1.0:
+                self.change_level_page(-1)
+                accumulated -= 1.0
+            while accumulated <= -1.0:
+                self.change_level_page(1)
+                accumulated += 1.0
+            self._level_wheel_delta = accumulated
         elif e.type == pygame.JOYHATMOTION:
             if e.value[0]:
                 self.move_level_selection(1 if e.value[0] > 0 else -1, 0)
@@ -249,28 +268,47 @@ class AppMenusMixin:
     def draw_level_tile(self, index, rect, medal):
         selected = index == self.level_select_index
         unlocked = self.level_unlocked(index)
+        # Kafelek jest statyczny między klatkami (miniatura, panel z cieniem,
+        # łamanie nazwy) — renderujemy go raz i cache'ujemy po stanie.
+        # Ekran wyboru rysował 30 kafelków od zera 60×/s.
+        cache = getattr(self, "_level_tile_cache", None)
+        if cache is None:
+            cache = self._level_tile_cache = {}
+        key = (index, medal, unlocked, selected, rect.size)
+        tile = cache.get(key)
+        if tile is None:
+            if len(cache) > 240:
+                cache.clear()
+            tile = self._render_level_tile(index, rect.size, medal, unlocked, selected)
+            cache[key] = tile
+        self.screen.blit(tile, rect.topleft)
+
+    def _render_level_tile(self, index, size, medal, unlocked, selected):
+        # +3 px na cień panelu, który wystaje pod kafelek.
+        surface = pygame.Surface((size[0], size[1] + 3), pygame.SRCALPHA)
+        rect = pygame.Rect((0, 0), size)
         fill = (76, 49, 32) if selected else (46, 31, 24) if unlocked else (40, 31, 28)
-        draw_panel(self.screen, rect, fill, ACCENT if selected else BORDER, radius=10)
+        draw_panel(surface, rect, fill, ACCENT if selected else BORDER, radius=10)
         if unlocked:
             art = self.level_thumbnail(LEVELS[index]["theme"], rect.inflate(-4, -4).size)
-            self.screen.blit(art, rect.move(2, 2))
+            surface.blit(art, rect.move(2, 2))
         if selected:
-            pygame.draw.rect(self.screen, ACCENT, rect, 2, border_radius=10)
+            pygame.draw.rect(surface, ACCENT, rect, 2, border_radius=10)
 
         number = self.outline_text("small", f"{index + 1:02d}", ACCENT if unlocked else UI_MUTED, 0)
         number_rect = number.get_rect(topleft=(rect.left + 11, rect.top + 6))
         if unlocked:
-            draw_panel(self.screen, number_rect.inflate(8, 1), (35, 24, 25, 226),
+            draw_panel(surface, number_rect.inflate(8, 1), (35, 24, 25, 226),
                        (121, 81, 57), radius=4, shadow=False)
-        self.screen.blit(number, number_rect)
+        surface.blit(number, number_rect)
         center = (rect.right - 17, rect.top + 17)
         if medal in MEDAL_COLORS and unlocked:
-            self.draw_star(self.screen, center, 8, MEDAL_COLORS[medal])
+            self.draw_star(surface, center, 8, MEDAL_COLORS[medal])
         elif not unlocked:
             x, y = center
-            pygame.draw.arc(self.screen, UI_MUTED, (x - 5, y - 9, 10, 12), 0, math.pi, 2)
-            pygame.draw.rect(self.screen, UI_MUTED, (x - 7, y - 3, 14, 10), border_radius=2)
-            pygame.draw.circle(self.screen, fill, (x, y + 2), 1)
+            pygame.draw.arc(surface, UI_MUTED, (x - 5, y - 9, 10, 12), 0, math.pi, 2)
+            pygame.draw.rect(surface, UI_MUTED, (x - 7, y - 3, 14, 10), border_radius=2)
+            pygame.draw.circle(surface, fill, (x, y + 2), 1)
 
         name = str(LEVELS[index].get("name", f"Poziom {index + 1}"))
         lines = wrap_lines(name, lambda s: self.font_tiny.size(s)[0], rect.width - 20)
@@ -280,7 +318,8 @@ class AppMenusMixin:
         top, line_height = (33, 15) if len(lines) == 3 else (37, 18)
         for row, line in enumerate(lines):
             label = self.fitted_text("tiny", line, color, rect.width - 20)
-            self.screen.blit(label, (rect.left + 10, rect.top + top + row * line_height))
+            surface.blit(label, (rect.left + 10, rect.top + top + row * line_height))
+        return surface
 
     def level_thumbnail(self, theme, size):
         key = ("level_thumbnail", self.assets.background_key(theme), size)
@@ -413,15 +452,35 @@ class AppMenusMixin:
     def handle_title_event(self, e):
         if self.new_game_confirmation:
             if e.type == pygame.KEYDOWN:
-                if e.key in (pygame.K_RETURN, pygame.K_t, pygame.K_y):
+                if e.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_TAB):
+                    self.new_game_focus = 1 - self.new_game_focus
+                    self.sounds.play("click")
+                elif e.key in (pygame.K_t, pygame.K_y):
                     self.start_game(fresh=True)
+                elif e.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                    # Enter aktywuje fokus, który startuje na „Anuluj”.
+                    if self.new_game_focus == 0:
+                        self.start_game(fresh=True)
+                    else:
+                        self.cancel_new_game_confirmation()
                 elif e.key in (pygame.K_ESCAPE, pygame.K_n):
                     self.cancel_new_game_confirmation()
+            elif e.type == pygame.JOYHATMOTION and e.value[0]:
+                self.new_game_focus = 1 - self.new_game_focus
+                self.sounds.play("click")
             elif e.type == pygame.JOYBUTTONDOWN:
                 if e.button == 0:
-                    self.start_game(fresh=True)
+                    if self.new_game_focus == 0:
+                        self.start_game(fresh=True)
+                    else:
+                        self.cancel_new_game_confirmation()
                 elif e.button == 1:
                     self.cancel_new_game_confirmation()
+            elif e.type == pygame.MOUSEMOTION:
+                if NEW_GAME_YES_RECT.collidepoint(e.pos):
+                    self.new_game_focus = 0
+                elif NEW_GAME_NO_RECT.collidepoint(e.pos):
+                    self.new_game_focus = 1
             elif e.type == pygame.MOUSEBUTTONDOWN and e.button == 1:
                 if NEW_GAME_YES_RECT.collidepoint(e.pos):
                     self.start_game(fresh=True)
@@ -498,7 +557,20 @@ class AppMenusMixin:
             if e.pos != (-1, -1):
                 self.set_volume_from_mouse(e.pos[0])
             return
+        if e.type == pygame.MOUSEMOTION:
+            # Hover ustawia fokus (bez dźwięku), więc nie świecą dwa wiersze
+            # naraz i Enter działa na wiersz pod kursorem.
+            for index, rect in enumerate(OPTIONS_ROW_RECTS):
+                if rect.collidepoint(e.pos):
+                    self.options_selected = index
+                    break
+            return
         if (e.type == pygame.MOUSEBUTTONUP and e.button == 1) or e.type == pygame.WINDOWFOCUSLOST:
+            if self.options_volume_dragging:
+                # Zapis i klik dopiero po zakończeniu przeciągania suwaka.
+                self.persist_save()
+                if not self.sounds.muted:
+                    self.sounds.play("click")
             self.options_volume_dragging = False
             return
         if e.type == pygame.KEYDOWN:
@@ -835,11 +907,12 @@ class AppMenusMixin:
         note = self.outline_text("small", "Bieżący postęp kampanii zostanie zastąpiony.", SECONDARY, 0)
         self.screen.blit(title, title.get_rect(midtop=(panel.centerx, panel.top + 36)))
         self.screen.blit(note, note.get_rect(midtop=(panel.centerx, panel.top + 112)))
-        mouse = self.mouse_position()
-        self.draw_ui_button(NEW_GAME_YES_RECT, "Rozpocznij grę", shortcut="Enter", primary=True,
-                            selected=NEW_GAME_YES_RECT.collidepoint(mouse))
+        self.draw_ui_button(NEW_GAME_YES_RECT, "Rozpocznij grę", shortcut="T",
+                            primary=self.new_game_focus == 0,
+                            selected=self.new_game_focus == 0)
         self.draw_ui_button(NEW_GAME_NO_RECT, "Anuluj", shortcut="Esc",
-                            selected=NEW_GAME_NO_RECT.collidepoint(mouse))
+                            primary=self.new_game_focus == 1,
+                            selected=self.new_game_focus == 1)
 
     def draw_options(self):
         mouse = self.mouse_position()
@@ -859,8 +932,9 @@ class AppMenusMixin:
             ("Poziom trudności", DIFFICULTIES[difficulty].label),
         )
         for index, (rect, (label, value)) in enumerate(zip(OPTIONS_ROW_RECTS, settings)):
-            selected = index == self.options_selected
-            active = rect.collidepoint(mouse) or selected
+            # Jeden fokus: hover myszą ustawia options_selected, więc
+            # podświetlony jest zawsze tylko jeden wiersz.
+            active = index == self.options_selected
             fill = (75, 50, 34) if active else (51, 35, 28)
             draw_panel(self.screen, rect, fill, ACCENT if active else BORDER, radius=9, shadow=False)
             name = self.outline_text("small", label, PAPER, 0)
@@ -887,8 +961,12 @@ class AppMenusMixin:
             else:
                 pill = pygame.Rect(rect.right - 198, rect.centery - 17, 181, 34)
                 draw_panel(self.screen, pill, (41, 28, 22), BORDER, radius=7, shadow=False)
-                value_text = self.fitted_text("small", value, color, pill.width - 24)
+                value_text = self.fitted_text("small", value, color, pill.width - 44)
                 self.screen.blit(value_text, value_text.get_rect(center=pill.center))
+                if active:
+                    # Chevrony podpowiadają, że wartość zmienia się A/D.
+                    chevron(self.screen, (pill.left + 14, pill.centery), -1, ACCENT, 5)
+                    chevron(self.screen, (pill.right - 14, pill.centery), 1, ACCENT, 5)
 
         detail = self.outline_text("tiny", DIFFICULTIES[difficulty].summary, PAPER, 0)
         self.screen.blit(detail, detail.get_rect(midtop=(WIDTH // 2, OPTIONS_ROW_RECTS[-1].bottom + 5)))

@@ -53,6 +53,9 @@ class App(AppMenusMixin):
             # Większy bufor audio usuwa trzaski, gdy klatka w przeglądarce trwa dłużej.
             pygame.mixer.pre_init(44100, -16, 2, 4096)
         pygame.init()
+        # Powtarzanie przytrzymanych klawiszy nawigacji w menu; pętla gry
+        # odrzuca repeaty poza menu i dla klawiszy akcji (allow_key_repeat).
+        pygame.key.set_repeat(350, 70)
         self.controllers: dict[int, pygame.joystick.Joystick] = {}
         for device_index in range(pygame.joystick.get_count()):
             self.add_controller(device_index)
@@ -104,6 +107,11 @@ class App(AppMenusMixin):
         self.options_return_state = "title"
         self.new_game_confirmation = False
         self.exit_confirmation = False
+        # Fokus dialogów potwierdzeń: 0 = akcja destrukcyjna, 1 = bezpieczna.
+        # Start zawsze na bezpiecznej opcji, żeby odruchowy Enter nie kasował
+        # postępu ani nie zamykał gry z niezapisanymi zmianami.
+        self.new_game_focus = 1
+        self.exit_focus = 1
         self.ignore_focus_loss_until = 0
         self.debug_mode = False
         # Test planszy uruchomiony z generatora nie może nadpisywać zapisu
@@ -287,20 +295,23 @@ class App(AppMenusMixin):
         if not muted:
             self.sounds.play("click")
 
-    def change_volume(self, delta: float):
+    def change_volume(self, delta: float, *, persist: bool = True, sound: bool = True):
         volume = round(clamp(self.sounds.volume + delta, 0.0, 1.0), 1)
         if volume == self.sounds.volume:
             return
         self.sounds.set_volume(volume)
         self.save["volume"] = volume
-        self.persist_save()
-        if not self.sounds.muted:
+        if persist:
+            self.persist_save()
+        if sound and not self.sounds.muted:
             self.sounds.play("click")
 
     def set_volume_from_mouse(self, x: int):
         bar = OPTIONS_VOLUME_TRACK
         wanted = round(clamp((x - bar.left) / bar.width, 0.0, 1.0), 1)
-        self.change_volume(wanted - self.sounds.volume)
+        # Podczas przeciągania suwaka nie zapisujemy co krok 10% ani nie
+        # gramy serii klików — zapis i dźwięk dopiero przy puszczeniu myszy.
+        self.change_volume(wanted - self.sounds.volume, persist=False, sound=False)
 
     def toggle_reduced_shake(self):
         self.save["reduced_shake"] = not bool(self.save.get("reduced_shake", False))
@@ -537,6 +548,7 @@ class App(AppMenusMixin):
             self.start_game(fresh=True)
             return
         self.new_game_confirmation = True
+        self.new_game_focus = 1
         self.sounds.play("click")
 
     def cancel_new_game_confirmation(self):
@@ -627,6 +639,7 @@ class App(AppMenusMixin):
             return
         if self.save_error and not self.persist_save():
             self.exit_confirmation = True
+            self.exit_focus = 1
             if self.state == "game" and self.game and not self.paused:
                 self.game.toggle_pause()
             return
@@ -636,13 +649,38 @@ class App(AppMenusMixin):
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE:
                 self.exit_confirmation = False
-            elif event.key == pygame.K_RETURN:
+            elif event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_TAB):
+                self.exit_focus = 1 - self.exit_focus
+                self.sounds.play("click")
+            elif event.key in (pygame.K_t, pygame.K_y):
                 self.running = False
+            elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                # Enter aktywuje fokus, a fokus startuje na „Zostań w grze”.
+                if self.exit_focus == 0:
+                    self.running = False
+                else:
+                    self.exit_confirmation = False
+        elif event.type == pygame.MOUSEMOTION:
+            if NEW_GAME_YES_RECT.collidepoint(event.pos):
+                self.exit_focus = 0
+            elif NEW_GAME_NO_RECT.collidepoint(event.pos):
+                self.exit_focus = 1
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             if NEW_GAME_YES_RECT.collidepoint(event.pos):
                 self.running = False
             elif NEW_GAME_NO_RECT.collidepoint(event.pos):
                 self.exit_confirmation = False
+        elif event.type == pygame.JOYHATMOTION and event.value[0]:
+            self.exit_focus = 1 - self.exit_focus
+            self.sounds.play("click")
+        elif event.type == pygame.JOYBUTTONDOWN:
+            if event.button == 1:
+                self.exit_confirmation = False
+            elif event.button == 0:
+                if self.exit_focus == 0:
+                    self.running = False
+                else:
+                    self.exit_confirmation = False
 
     def draw_save_status(self, now):
         if self.exit_confirmation:
@@ -655,11 +693,12 @@ class App(AppMenusMixin):
             for index, line in enumerate(lines):
                 text = self.outline_text("small", line, SECONDARY, 0)
                 self.screen.blit(text, text.get_rect(midtop=(panel.centerx, panel.top + 94 + index * 27)))
-            mouse = self.mouse_position()
-            self.draw_ui_button(NEW_GAME_YES_RECT, "Wyjdź", shortcut="Enter",
-                                selected=NEW_GAME_YES_RECT.collidepoint(mouse))
-            self.draw_ui_button(NEW_GAME_NO_RECT, "Zostań w grze", shortcut="Esc", primary=True,
-                                selected=NEW_GAME_NO_RECT.collidepoint(mouse))
+            self.draw_ui_button(NEW_GAME_YES_RECT, "Wyjdź", shortcut="T",
+                                primary=self.exit_focus == 0,
+                                selected=self.exit_focus == 0)
+            self.draw_ui_button(NEW_GAME_NO_RECT, "Zostań w grze", shortcut="Esc",
+                                primary=self.exit_focus == 1,
+                                selected=self.exit_focus == 1)
             return
         message = self.save_error or (self.save_notice if now < self.save_notice_until else "")
         if message:
@@ -668,6 +707,23 @@ class App(AppMenusMixin):
             panel = text.get_rect(midbottom=(WIDTH // 2, HEIGHT - 25)).inflate(32, 18)
             draw_panel(self.screen, panel, (43, 28, 21), color, radius=9)
             self.screen.blit(text, text.get_rect(center=panel.center))
+
+    # Klawisze, których przytrzymanie ma powtarzać ruch w menu (siatka
+    # poziomów, głośność). Enter/Spacja nigdy się nie powtarzają, a w grze
+    # repeat jest odrzucany jak dotychczas.
+    MENU_REPEAT_KEYS = frozenset({
+        pygame.K_UP, pygame.K_DOWN, pygame.K_LEFT, pygame.K_RIGHT,
+        pygame.K_w, pygame.K_a, pygame.K_s, pygame.K_d,
+        pygame.K_PAGEUP, pygame.K_PAGEDOWN, pygame.K_HOME, pygame.K_END,
+    })
+
+    def allow_key_repeat(self, event) -> bool:
+        return (
+            self.state in ("title", "options", "levels")
+            and not self.new_game_confirmation
+            and not self.exit_confirmation
+            and event.key in self.MENU_REPEAT_KEYS
+        )
 
     def run(self):
         return asyncio.run(self.run_async())
@@ -699,7 +755,8 @@ class App(AppMenusMixin):
                     event.pos = self.viewport.to_game(event.pos)
                     if event.type == pygame.MOUSEBUTTONDOWN and event.pos == (-1, -1):
                         continue
-                if event.type == pygame.KEYDOWN and getattr(event, "repeat", False):
+                if (event.type == pygame.KEYDOWN and getattr(event, "repeat", False)
+                        and not self.allow_key_repeat(event)):
                     continue
                 if event.type == pygame.KEYDOWN and event.key == pygame.K_F5 and self.save_error:
                     if self.persist_save():

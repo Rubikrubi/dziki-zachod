@@ -168,6 +168,10 @@ class Enemy:
                 "indian": (58, 72),
                 "boss": (126, 180),
                 "outlaw": (58, 82),
+                # Statystyki tych typów istniały bez wymiarów — utworzenie
+                # takiego wroga kończyło się KeyError.
+                "sidewinder": (64, 34),
+                "coyote": (62, 44),
             }[etype]
             self.rect = pygame.Rect(0, 0, *dims)
             self.rect.centerx = int(x)

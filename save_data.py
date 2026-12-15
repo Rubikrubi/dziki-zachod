@@ -20,6 +20,11 @@ CAMPAIGN_FIELDS = ("continue", "checkpoint")
 SETTINGS = ("skin", "muted", "volume", "fullscreen", "reduced_shake", "tutorials", "difficulty")
 MEDAL_RANK = {"bronze": 1, "silver": 2, "gold": 3}
 MAX_COUNTER = 2**31 - 1
+# Prawidłowy zapis to kilkadziesiąt KB; limit chroni start gry przed
+# uszkodzonym/złośliwym plikiem z milionami wpisów.
+MAX_SAVE_BYTES = 4 * 1024 * 1024
+MAX_CHECKPOINT_ENTRIES = 10_000
+MAX_TIPS_SEEN = 512
 
 
 class SaveConflict(RuntimeError):
@@ -116,6 +121,10 @@ def backup_path(path: Path) -> Path:
 def read_document(path: Path) -> tuple[bytes | None, dict | None]:
     """Keep the original bytes available for recovery if a document is invalid."""
     try:
+        if path.stat().st_size > MAX_SAVE_BYTES:
+            # Za duży dokument traktujemy jak uszkodzony: wczytanie sięgnie
+            # po kopię zapasową zamiast parsować megabajty śmieci.
+            return b"", None
         raw = path.read_bytes()
     except FileNotFoundError:
         return None, None
@@ -199,10 +208,14 @@ class SaveFormat:
                     _, previous = read_document(backup_path(path))
                 if baseline is not None:
                     data = self.merge(self.clean(baseline), self.clean(data), self.clean(previous or {}))
+                else:
+                    # Sanitizacja także bez baseline — zapis na dysku ma
+                    # zawsze ten sam, zwalidowany kształt co po wczytaniu.
+                    data = self.clean(data)
                 payload = dict(data, level_order=self.level_keys)
                 if current is not None:
                     atomic_write(backup_path(path), raw)
-                elif raw is not None:
+                elif raw:
                     checksum = hashlib.sha256(raw).hexdigest()[:12]
                     damaged = path.with_name(f"{path.name}.{checksum}.damaged")
                     if not damaged.exists():
@@ -254,7 +267,7 @@ class SaveFormat:
             if not isinstance(entries, list):
                 continue
             objects = []
-            for item in entries:
+            for item in entries[:MAX_CHECKPOINT_ENTRIES]:
                 if not isinstance(item, dict):
                     continue
                 ox, oy = finite(item.get("x")), finite(item.get(y_key))
@@ -319,7 +332,7 @@ class SaveFormat:
             "difficulty": normalize_difficulty(data.get("difficulty")),
             "continue": progress,
             "checkpoint": checkpoint,
-            "tips_seen": sorted({value for value in tips if valid_text(value)}) if isinstance(tips, list) else [],
+            "tips_seen": sorted({value for value in tips[:MAX_TIPS_SEEN * 4] if valid_text(value)})[:MAX_TIPS_SEEN] if isinstance(tips, list) else [],
             **records,
         }
 
@@ -328,7 +341,9 @@ class SaveFormat:
         read_error = False
         try:
             raw, document = read_document(path)
-            if document is not None:
+            if document:
+                # Pusty {} (np. po przycięciu pliku) nie jest prawidłowym
+                # zapisem gry — sięgamy wtedy po kopię zapasową poniżej.
                 return SaveLoad(self.clean(document))
         except OSError as exc:
             read_error = True
